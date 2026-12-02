@@ -26,8 +26,8 @@ use templatable;
  * Engine dashboard, one course: readiness for training per learner population, the
  * estimator in charge for each population, the last training decision, snapshots and jobs.
  *
- * A trained model applies only to the population it was trained on; every other
- * population stays in Phase 1 (BKT), which is what the page shows.
+ * A trained model applies only to the learners it was trained on (real or
+ * simulated); the others keep default BKT, which is what the page shows.
  *
  * @package    local_microlearning
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
@@ -172,15 +172,27 @@ class engine_course implements renderable, templatable {
         }
         $deep = round((float) $gate['deep_auc'], 4);
         $bkt = round((float) $gate['bkt_auc'], 4);
-        $margin = (float) ($model['gate_margin'] ?? 0.01);
+        // Records before 2026-12-01: a fixed margin over default BKT. Since then the
+        // deep model must beat fitted BKT and logistic regression (interval above 0).
+        $margin = isset($model['gate_margin']) ? (float) $model['gate_margin'] : null;
         $deepname = strtoupper((string) ($model['deep_model'] ?? 'deep'));
+        $values = [$deep, $bkt];
+        $labels = [$deepname, get_string('engine:bktdefault', 'local_microlearning')];
+        $colors = ['#2a78d6', '#7a7974'];
+        foreach (['bkt_fitted_auc' => 'engine:bktfitted', 'logistic_auc' => 'engine:logistic'] as $key => $label) {
+            if (isset($gate[$key]) && $gate[$key] !== null) {
+                $values[] = round((float) $gate[$key], 4);
+                $labels[] = get_string($label, 'local_microlearning');
+                $colors[] = '#a3a29d';
+            }
+        }
 
         $chart = new \core\chart_bar();
         $chart->set_horizontal(true);
-        $series = new \core\chart_series(get_string('engine:auc', 'local_microlearning'), [$deep, $bkt]);
-        $series->set_colors(['#2a78d6', '#7a7974']);
+        $series = new \core\chart_series(get_string('engine:auc', 'local_microlearning'), $values);
+        $series->set_colors($colors);
         $chart->add_series($series);
-        $chart->set_labels([$deepname, 'BKT']);
+        $chart->set_labels($labels);
         $chart->set_legend_options(['display' => false]);
         $axis = $chart->get_xaxis(0, true);
         $axis->set_min(0.5);
@@ -194,7 +206,9 @@ class engine_course implements renderable, templatable {
             'deepauc' => format_float($deep, 4),
             'bktauc' => format_float($bkt, 4),
             'difference' => format_float($deep - $bkt, 4),
-            'margin' => format_float($margin, 2),
+            'margin' => $margin === null ? null : format_float($margin, 2),
+            'fittedauc' => isset($gate['bkt_fitted_auc']) ? format_float((float) $gate['bkt_fitted_auc'], 4) : null,
+            'logisticauc' => isset($gate['logistic_auc']) ? format_float((float) $gate['logistic_auc'], 4) : null,
             'targets' => (int) ($gate['n_targets'] ?? 0),
             'testlearners' => (int) ($gate['n_test_learners'] ?? 0),
             'promoted' => (int) ($model['phase'] ?? 1) === 3,

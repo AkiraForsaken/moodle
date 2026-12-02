@@ -16,7 +16,7 @@
     {
         "error": "", "hasstatus": true, "courseexists": true, "profilesurl": "#",
         "populations": [{"name": "simulated", "ready": true, "phase": 2, "estimator": "BKT",
-            "phasetext": "Phase 2", "meters": [{"label": "Learners with answers", "value": "288",
+            "phasetext": "Trained", "meters": [{"label": "Learners with answers", "value": "288",
             "threshold": "100", "percent": 100, "met": true}]}],
         "decision": {"decided": "22/11/26", "population": "simulated", "deepname": "AKT",
             "deepauc": "0.6773", "bktauc": "0.6765", "difference": "0.0008", "margin": "0.01",
@@ -68,7 +68,7 @@
                     {{#ready}}<span class="badge bg-success">{{#str}} engine:ready, local_microlearning {{/str}}</span>{{/ready}}
                     {{^ready}}<span class="badge bg-secondary">{{#str}} engine:notreadyshort, local_microlearning {{/str}}</span>{{/ready}}
                 </h3>
-                <p><strong>{{#str}} engine:incharge, local_microlearning {{/str}}</strong> {{estimator}} &middot; Phase {{phase}}<br>
+                <p><strong>{{#str}} engine:incharge, local_microlearning {{/str}}</strong> {{estimator}}<br>
                     <span class="ml-muted">{{phasetext}}</span></p>
                 {{#meters}}
                 <div class="mb-2">
@@ -98,8 +98,11 @@
                         <tr><th>{{#str}} engine:trainedon, local_microlearning {{/str}}</th><td>{{population}}</td></tr>
                         <tr><th>{{#str}} engine:heldout, local_microlearning {{/str}}</th><td>{{targets}} / {{testlearners}}</td></tr>
                         <tr><th>{{deepname}} AUC</th><td>{{deepauc}}</td></tr>
-                        <tr><th>BKT AUC</th><td>{{bktauc}}</td></tr>
-                        <tr><th>{{#str}} engine:difference, local_microlearning {{/str}}</th><td>{{difference}} ({{#str}} engine:margin, local_microlearning, {{margin}} {{/str}})</td></tr>
+                        <tr><th>{{#str}} engine:bktdefault, local_microlearning {{/str}} AUC</th><td>{{bktauc}}</td></tr>
+                        {{#fittedauc}}<tr><th>{{#str}} engine:bktfitted, local_microlearning {{/str}} AUC</th><td>{{fittedauc}}</td></tr>{{/fittedauc}}
+                        {{#logisticauc}}<tr><th>{{#str}} engine:logistic, local_microlearning {{/str}} AUC</th><td>{{logisticauc}}</td></tr>{{/logisticauc}}
+                        {{#margin}}<tr><th>{{#str}} engine:difference, local_microlearning {{/str}}</th><td>{{difference}} ({{#str}} engine:margin, local_microlearning, {{margin}} {{/str}})</td></tr>{{/margin}}
+                        {{^margin}}<tr><th>{{#str}} engine:gaterule, local_microlearning {{/str}}</th><td>{{#str}} engine:gateruletext, local_microlearning {{/str}}</td></tr>{{/margin}}
                         <tr><th>{{#str}} engine:outcome, local_microlearning {{/str}}</th><td>
                             {{#promoted}}<span class="badge bg-success">{{#str}} engine:promoted, local_microlearning, {{deepname}} {{/str}}</span>{{/promoted}}
                             {{^promoted}}<span class="badge bg-secondary">{{#str}} engine:bktkept, local_microlearning {{/str}}</span>{{/promoted}}

@@ -51,7 +51,7 @@ class recommendation_window {
      * @var string[] Reasons done once the quiz is attempted again: practice and
      * challenge quizzes have no pass mark and may already be complete.
      */
-    const ATTEMPT_REASONS = ['practice_weak_kc', 'challenge_strong_kc'];
+    const ATTEMPT_REASONS = ['practice_weak_kc', 'challenge_strong_kc', 'refresh_after_absence'];
 
     /** @var \stdClass */
     protected $course;
