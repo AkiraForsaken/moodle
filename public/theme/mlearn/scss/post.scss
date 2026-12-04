@@ -1,0 +1,409 @@
+// MicroLearning LMS: rules added after the Boost preset.
+
+// ---------------------------------------------------------------- navbar ----
+// Boost marks the bar with .bg-body, whose background is !important.
+.navbar.fixed-top {
+    background-color: $mlearn-navbar-bg !important; // stylelint-disable-line declaration-no-important
+    border-bottom: 0;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, .18);
+    --bs-navbar-color: #{rgba($mlearn-navbar-text, .88)};
+    --bs-navbar-hover-color: #{$mlearn-navbar-text};
+    --bs-navbar-active-color: #{$mlearn-navbar-text};
+
+    .navbar-brand .logo {
+        max-height: 40px;
+        width: auto;
+    }
+    .primary-navigation .navigation .nav-link {
+        color: rgba($mlearn-navbar-text, .88);
+        border-bottom: 3px solid transparent;
+        height: $navbar-height;
+        &:hover,
+        &:focus {
+            color: $mlearn-navbar-text;
+            background-color: rgba($white, .08);
+        }
+        &.active {
+            color: $mlearn-navbar-text;
+            border-bottom-color: $mlearn-navbar-text;
+            font-weight: $font-weight-bold;
+        }
+    }
+    .navbar-toggler,
+    .navbar-toggler-icon,
+    #usernavigation .nav-link,
+    #usernavigation .btn,
+    #usernavigation .icon,
+    .popover-region-toggle .icon,
+    .usermenu .login a,
+    .usermenu .login,
+    .editmode-switch-form label,
+    .divider {
+        color: $mlearn-navbar-text;
+    }
+    .navbar-toggler-icon {
+        filter: invert(1);
+    }
+    .divider {
+        border-color: rgba($mlearn-navbar-text, .35);
+    }
+    .usermenu .avatar img,
+    .usermenu .userinitials {
+        box-shadow: 0 0 0 2px rgba($white, .7);
+    }
+    .usermenu .userinitials {
+        background-color: $white;
+        color: $mlearn-navbar-bg;
+    }
+}
+
+// ------------------------------------------------------------- headings ----
+#page-header h1,
+.page-header-headings h1,
+#region-main h2,
+#region-main .h2 {
+    color: darken($primary, 8%);
+}
+
+// ------------------------------------------------------------------ hero ----
+// Full width directly under the navbar: #page.drawers has 3rem side padding
+// from md up, which the hero cancels.
+.mlearn-hero {
+    flex: 0 0 auto;
+    margin: 0 -3rem 2rem;
+    color: $white;
+    background-color: $mlearn-navbar-bg;
+    background-image:
+        radial-gradient(circle at 88% 15%, rgba($white, .14) 0, rgba($white, 0) 30%),
+        linear-gradient(115deg, darken($mlearn-navbar-bg, 12%) 0%, $mlearn-navbar-bg 55%, lighten($mlearn-navbar-bg, 12%) 100%);
+    background-size: cover;
+    background-position: center;
+    @include media-breakpoint-down(md) {
+        margin: 0 0 1.5rem;
+    }
+    .mlearn-hero-inner {
+        max-width: 1200px;
+        margin: 0 auto;
+        padding: 3.5rem 3rem;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 3rem;
+        @include media-breakpoint-down(md) {
+            padding: 2rem 1.25rem;
+        }
+    }
+    .mlearn-hero-caption {
+        max-width: 600px;
+    }
+    .mlearn-hero-eyebrow {
+        text-transform: uppercase;
+        letter-spacing: .12em;
+        font-size: .8rem;
+        font-weight: $font-weight-bold;
+        opacity: .8;
+        margin-bottom: .5rem;
+    }
+    .mlearn-hero-title {
+        color: $white;
+        font-size: 2.5rem;
+        font-weight: $font-weight-bold;
+        line-height: 1.15;
+        margin-bottom: .75rem;
+        @include media-breakpoint-down(md) {
+            font-size: 1.7rem;
+        }
+    }
+    .mlearn-hero-text {
+        font-size: 1.15rem;
+        opacity: .92;
+        margin-bottom: 1.5rem;
+    }
+    .mlearn-hero-button {
+        color: $mlearn-navbar-bg;
+        font-weight: $font-weight-bold;
+        border-radius: 2rem;
+        padding-left: 1.5rem;
+        padding-right: 1.5rem;
+    }
+    .mlearn-hero-steps {
+        flex: 0 0 340px;
+        background-color: rgba($white, .12);
+        border: 1px solid rgba($white, .25);
+        border-radius: $border-radius;
+        padding: 1.25rem 1.5rem;
+        li {
+            display: flex;
+            align-items: center;
+            gap: .9rem;
+            padding: .6rem 0;
+            line-height: 1.3;
+            & + li {
+                border-top: 1px dashed rgba($white, .3);
+            }
+        }
+    }
+    .mlearn-hero-steps-heading {
+        font-size: .8rem;
+        text-transform: uppercase;
+        letter-spacing: .1em;
+        opacity: .8;
+        margin-bottom: .25rem;
+    }
+    .mlearn-step-icon {
+        flex: 0 0 2.5rem;
+        height: 2.5rem;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 50%;
+        background-color: $white;
+        color: $mlearn-navbar-bg;
+    }
+}
+
+#page-site-index {
+    // The site name is already in the hero.
+    #page-header {
+        display: none;
+    }
+    #page.drawers .main-inner {
+        margin-top: 0;
+        padding-top: 0;
+    }
+}
+
+.mlearn-features {
+    margin-bottom: 1.5rem;
+    .mlearn-feature {
+        background-color: $white;
+        border-radius: $border-radius;
+        border: 1px solid $border-color;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, .05);
+        padding: 1.25rem 1.5rem;
+        border-top: 4px solid $primary;
+    }
+    .col-md-4:nth-child(2) .mlearn-feature {
+        border-top-color: $success;
+    }
+    .col-md-4:nth-child(3) .mlearn-feature {
+        border-top-color: #6f42c1;
+    }
+    .mlearn-feature-icon {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 2.75rem;
+        height: 2.75rem;
+        border-radius: 50%;
+        background-color: rgba($primary, .1);
+        color: $primary;
+        font-size: 1.2rem;
+        margin-bottom: .75rem;
+    }
+    h3 {
+        color: darken($primary, 8%);
+    }
+}
+
+// ------------------------------------------------------------ page widths ----
+// Moodle core caps Home, Dashboard, My courses and course pages (body.limitedwidth)
+// at $course-content-maxwidth. Home and the Dashboard get more room; My courses
+// a reading width like a course list.
+@include media-breakpoint-up(md) {
+    body.limitedwidth#page-site-index,
+    body.limitedwidth#page-my-index {
+        #page.drawers .main-inner,
+        #page.drawers .footer-popover {
+            max-width: 1200px;
+        }
+    }
+    body.limitedwidth.page-mycourses {
+        #page.drawers .main-inner,
+        #page.drawers .footer-popover {
+            max-width: 1100px;
+        }
+    }
+}
+@include media-breakpoint-up(lg) {
+    #page-my-index #page.drawers .main-inner {
+        padding-left: 1.5rem;
+        padding-right: 1.5rem;
+    }
+}
+
+// ------------------------------------------- site home and course lists ----
+// "Site announcements" and the other section headings on the site home page.
+#site-news-forum h2,
+#frontpage-available-course-list h2,
+#frontpage-course-list h2,
+#frontpage-category-names h2,
+#frontpage-category-combo h2 {
+    font-size: $h4-font-size;
+    font-weight: $font-weight-bold;
+    color: darken($primary, 8%);
+    border-left: 4px solid $primary;
+    padding-left: .75rem;
+    margin: 1.5rem 0 1rem;
+}
+
+.coursebox {
+    border: 1px solid $border-color;
+    border-radius: $border-radius;
+    padding: .75rem 1rem;
+    margin-bottom: .75rem;
+    background-color: $white;
+    transition: box-shadow .15s ease-in-out;
+    &:hover {
+        box-shadow: 0 3px 10px rgba(0, 0, 0, .08);
+    }
+    .coursename a {
+        color: $primary;
+        font-weight: $font-weight-bold;
+    }
+}
+
+// My courses / Dashboard course cards.
+.block_myoverview,
+.block_recentlyaccessedcourses {
+    .card.dashboard-card {
+        border-radius: $border-radius;
+        overflow: hidden;
+        transition: box-shadow .15s ease-in-out, transform .15s ease-in-out;
+        &:hover {
+            box-shadow: 0 6px 16px rgba(0, 0, 0, .12);
+            transform: translateY(-2px);
+        }
+    }
+    .coursename,
+    .aalink.coursename {
+        color: $primary;
+        font-weight: $font-weight-bold;
+    }
+}
+
+// --------------------------------------------- blocks and plugin pages ----
+.block.card {
+    border-radius: $border-radius;
+    border-top: 3px solid $primary;
+}
+
+// The recommendation block (block_microlearning) stands out from other blocks.
+.block_microlearning.card {
+    border-top-color: $success;
+    box-shadow: 0 3px 10px rgba(0, 0, 0, .06);
+}
+
+// Learner and teacher pages of local_microlearning.
+.local_microlearning-profile {
+    .card {
+        border-radius: $border-radius;
+    }
+}
+
+// ----------------------------------------------------------- site footer ----
+// Full width at the bottom of #page (which has 3rem side padding from md up).
+.mlearn-sitefooter {
+    margin: 2rem -3rem 0;
+    background-color: #3f4651;
+    color: rgba($white, .85);
+    font-size: .95rem;
+    @include media-breakpoint-down(md) {
+        margin: 2rem 0 0;
+    }
+    a {
+        color: $white;
+        text-decoration: none;
+        &:hover,
+        &:focus {
+            text-decoration: underline;
+        }
+    }
+    .mlearn-sitefooter-inner {
+        max-width: 1200px;
+        margin: 0 auto;
+        padding: 2.5rem 3rem 1.25rem;
+        @include media-breakpoint-down(md) {
+            padding: 2rem 1.25rem 1rem;
+        }
+    }
+    .mlearn-sitefooter-brand {
+        display: flex;
+        align-items: center;
+        gap: .75rem;
+        color: $white;
+    }
+    .mlearn-sitefooter-logo {
+        max-height: 40px;
+        width: auto;
+    }
+    .mlearn-sitefooter-heading {
+        font-size: .85rem;
+        text-transform: uppercase;
+        letter-spacing: .1em;
+        color: $white;
+        margin-bottom: .75rem;
+    }
+    .mlearn-sitefooter-contact p:last-child {
+        margin-bottom: 0;
+    }
+    li + li {
+        margin-top: .35rem;
+    }
+    .mlearn-sitefooter-bottom {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        gap: .5rem;
+        margin-top: 2rem;
+        padding-top: 1rem;
+        border-top: 1px solid rgba($white, .15);
+        font-size: .85rem;
+        color: rgba($white, .65);
+    }
+}
+// The login page puts the footer outside #page.
+.pagelayout-login .mlearn-sitefooter {
+    margin: 0;
+}
+
+// ------------------------------------------------- My courses: category groups ----
+// Headings inserted by the script in block_myoverview/courses-view.
+.mlearn-coursegroup {
+    list-style: none;
+    padding: 1rem .25rem .5rem;
+    border-bottom: 1px solid $border-color;
+    margin-bottom: .5rem;
+    .mlearn-coursegroup-toggle {
+        padding: 0;
+        font-size: 1.2rem;
+        font-weight: $font-weight-bold;
+        color: darken($primary, 8%);
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+        gap: .5rem;
+        &:hover,
+        &:focus {
+            text-decoration: underline;
+        }
+    }
+    .mlearn-coursegroup-caret {
+        display: inline-block;
+        width: 0;
+        height: 0;
+        border-left: .35rem solid transparent;
+        border-right: .35rem solid transparent;
+        border-top: .45rem solid currentColor;
+        transition: transform .15s ease-in-out;
+    }
+    &.mlearn-coursegroup-collapsed .mlearn-coursegroup-caret {
+        transform: rotate(-90deg);
+    }
+}
+// In the card view the heading takes a whole row of the card grid.
+.card-grid > .mlearn-coursegroup {
+    flex: 0 0 100%;
+    width: 100% !important; // stylelint-disable-line declaration-no-important
+    max-width: 100%;
+}
