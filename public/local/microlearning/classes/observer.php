@@ -20,6 +20,10 @@ use local_microlearning\local\repository;
  *                 their last refresh (recommendation_window::needs_refresh);
  *  - quiz_failed: the learner submitted a quiz attempt below its pass mark
  *                 (setting refreshonfail);
+ *  - quiz_submitted: any other submitted quiz attempt (a passed check, a
+ *                 practice or placement quiz): its answers change the
+ *                 learner's knowledge estimates, so the profile and the list
+ *                 are brought up to date at once;
  *  - new_learner: a learner was enrolled who has no profile in the snapshot.
  *
  * At most one request per learner and course is pending. An observer must
@@ -35,6 +39,9 @@ class observer {
 
     /** @var string Reason: a quiz attempt below the pass mark. */
     const REASON_QUIZ_FAILED = 'quiz_failed';
+
+    /** @var string Reason: any other submitted quiz attempt. */
+    const REASON_QUIZ_SUBMITTED = 'quiz_submitted';
 
     /** @var string Reason: enrolled after the snapshot was made. */
     const REASON_NEW_LEARNER = 'new_learner';
@@ -60,7 +67,7 @@ class observer {
     }
 
     /**
-     * A submitted quiz attempt: below the pass mark, or the last item of the list?
+     * A submitted quiz attempt: always a refresh (failed or not).
      *
      * @param \mod_quiz\event\attempt_submitted $event
      */
@@ -89,10 +96,7 @@ class observer {
                     }
                 }
             }
-            $window = new recommendation_window($course, $userid);
-            if ($window->needs_refresh()) {
-                self::request($course->id, $userid, self::REASON_LIST_DONE);
-            }
+            self::request($course->id, $userid, self::REASON_QUIZ_SUBMITTED);
         });
     }
 
