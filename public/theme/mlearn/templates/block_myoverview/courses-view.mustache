@@ -1,0 +1,114 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template block_myoverview/courses-view
+
+    This template renders the courses view for the myoverview block.
+
+    theme_mlearn: the courses are sorted by category first and a collapsible
+    category heading is inserted wherever the category changes (on every page
+    of the paged list, in the card, list and summary views).
+
+    Example context (json):
+    {
+        "nocoursesimg": "https://moodlesite/theme/image.php/boost/block_myoverview/1535727318/courses",
+        "newcourseurl": "https://moodlesite/course/edit.php",
+        "grouping": "all",
+        "sort": "fullname",
+        "view": "card"
+    }
+}}
+<div id="courses-view-{{uniqid}}"
+    data-region="courses-view"
+    data-display="{{view}}"
+    data-grouping="{{grouping}}"
+    data-customfieldname="{{customfieldname}}"
+    data-customfieldvalue="{{customfieldvalue}}"
+    data-sort="category, {{sort}}"
+    data-prev-display="{{view}}"
+    data-paging="{{paging}}"
+    data-nocoursesimg="{{nocoursesimg}}"
+    data-totalcoursecount="{{totalcoursecount}}"
+    data-displaycategories="{{displaycategories}}"
+    data-newcourseurl="{{newcourseurl}}">
+    <div data-region="course-view-content">
+        {{> block_myoverview/placeholders }}
+    </div>
+</div>
+{{#js}}
+(function() {
+    var root = document.getElementById('courses-view-{{uniqid}}');
+    if (!root) {
+        return;
+    }
+    // The block replaces everything inside root when it loads a page of courses,
+    // so watch root itself, not an element inside it.
+    var listSelector = '[data-region="card-deck"], ul.list-group, div.list-group';
+
+    var toggle = function(heading) {
+        var collapsed = heading.classList.toggle('mlearn-coursegroup-collapsed');
+        heading.querySelector('button').setAttribute('aria-expanded', collapsed ? 'false' : 'true');
+        var next = heading.nextElementSibling;
+        while (next && !next.classList.contains('mlearn-coursegroup')) {
+            next.classList.toggle('d-none', collapsed);
+            next = next.nextElementSibling;
+        }
+    };
+
+    var group = function(list) {
+        if (list.dataset.mlearnGrouped) {
+            return;
+        }
+        list.dataset.mlearnGrouped = '1';
+        var isCards = list.matches('[data-region="card-deck"]');
+        var isUl = list.tagName === 'UL';
+        var previous = null;
+        Array.prototype.slice.call(list.children).forEach(function(child) {
+            var item = child.matches('[data-region="course-content"]') ? child
+                : child.querySelector('[data-region="course-content"]');
+            if (!item) {
+                return;
+            }
+            var label = item.querySelector('.categoryname');
+            var name = label ? label.textContent.trim() : '';
+            if (name === '' || name === previous) {
+                return;
+            }
+            previous = name;
+            var heading = document.createElement(isUl ? 'li' : 'div');
+            heading.className = 'mlearn-coursegroup' + (isCards ? ' col-12' : '');
+            var button = document.createElement('button');
+            button.type = 'button';
+            button.className = 'btn btn-link mlearn-coursegroup-toggle';
+            button.setAttribute('aria-expanded', 'true');
+            button.innerHTML = '<span class="mlearn-coursegroup-caret" aria-hidden="true"></span>';
+            button.appendChild(document.createTextNode(name));
+            button.addEventListener('click', function() {
+                toggle(heading);
+            });
+            heading.appendChild(button);
+            list.insertBefore(heading, child);
+        });
+    };
+
+    var scan = function() {
+        Array.prototype.forEach.call(root.querySelectorAll(listSelector), group);
+    };
+    new MutationObserver(scan).observe(root, {childList: true, subtree: true});
+    scan();
+})();
+{{/js}}
