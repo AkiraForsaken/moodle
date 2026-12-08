@@ -20,8 +20,10 @@ final class recommendation_window_test extends \advanced_testcase {
         $cases = json_decode(file_get_contents(__DIR__ . '/fixtures/recommendation_window.json'), true)['cases'];
         $this->assertGreaterThan(20, count($cases));
         foreach ($cases as $case) {
+            // A case's "active" lists the failed quizzes whose branch is shown.
+            $queue = recommendation_window::effective_queue($case['queue'], $case['active'] ?? []);
             $this->assertSame($case['expected'], recommendation_window::select(
-                $case['queue'], $case['done'], $case['top_n'], $case['max_remediation']), $case['name']);
+                $queue, $case['done'], $case['top_n'], $case['max_remediation']), $case['name']);
         }
     }
 }

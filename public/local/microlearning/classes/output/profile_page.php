@@ -426,7 +426,8 @@ class profile_page implements renderable, templatable {
                 'isestimate' => $basis === 'prediction',
                 'evidence' => implode('; ', $evidence),
                 'main' => !$items,
-                'remediation' => $rec && $rec->recgroup === recommendation_window::GROUP_REMEDIATION,
+                'remediation' => ($item['group'] ?? ($rec->recgroup ?? null))
+                    === recommendation_window::GROUP_REMEDIATION,
                 'icon' => $item['cm']->get_icon_url()->out(false),
             ];
         }

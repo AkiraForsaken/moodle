@@ -80,10 +80,10 @@ function local_microlearning_snapshot_notice(stdClass $snapshot): string {
         'learners' => implode(', ', $parts),
     ]);
     $html = $OUTPUT->notification($text, \core\output\notification::NOTIFY_INFO, false);
-    if (isset($counts[\local_microlearning\local\repository::POPULATION_SIMULATED])) {
-        $html .= $OUTPUT->notification(get_string('simulatedwarning', 'local_microlearning'),
-            \core\output\notification::NOTIFY_WARNING, false);
-    }
+    // if (isset($counts[\local_microlearning\local\repository::POPULATION_SIMULATED])) {
+    //     $html .= $OUTPUT->notification(get_string('simulatedwarning', 'local_microlearning'),
+    //         \core\output\notification::NOTIFY_WARNING, false);
+    // }
     return $html;
 }
 

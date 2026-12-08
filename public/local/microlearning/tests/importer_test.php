@@ -79,7 +79,7 @@ final class importer_test extends \advanced_testcase {
         ];
         $kind = $options['kind'] ?? 'snapshot';
         $manifest = [
-            'bundle_schema_version' => 2,
+            'bundle_schema_version' => importer::SCHEMA_VERSION,
             'kind' => $kind,
             'course_id' => (int) $course->id,
             'collected_at' => $options['collected_at'] ?? 1780300000,

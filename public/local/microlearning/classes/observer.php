@@ -81,13 +81,17 @@ class observer {
                     || !repository::profile(repository::active_snapshot($course->id)->id, $userid)) {
                 return;
             }
+            $attempt = $DB->get_record('quiz_attempts', ['id' => $event->objectid], 'id, quiz, sumgrades, preview');
+            if ($attempt && !empty($attempt->preview)) {
+                return; // A teacher's preview is not learner evidence.
+            }
             if (get_config('local_microlearning', 'refreshonfail') !== '0') {
-                $attempt = $DB->get_record('quiz_attempts', ['id' => $event->objectid], 'id, quiz, sumgrades');
                 $quiz = $attempt ? $DB->get_record('quiz', ['id' => $attempt->quiz], 'id, sumgrades') : null;
                 $item = $quiz ? \grade_item::fetch(['itemtype' => 'mod', 'itemmodule' => 'quiz',
                     'iteminstance' => $quiz->id, 'courseid' => $course->id, 'itemnumber' => 0]) : null;
-                if ($item && (float) $item->gradepass > 0 && (float) $quiz->sumgrades > 0
-                        && $attempt->sumgrades !== null) {
+                // grademax > 0: a division error here would also lose the refresh below.
+                if ($item && (float) $item->gradepass > 0 && (float) $item->grademax > 0
+                        && (float) $quiz->sumgrades > 0 && $attempt->sumgrades !== null) {
                     $score = (float) $attempt->sumgrades / (float) $quiz->sumgrades;
                     $pass = (float) $item->gradepass / (float) $item->grademax;
                     if ($score + 1e-9 < $pass) {
