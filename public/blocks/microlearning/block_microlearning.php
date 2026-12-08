@@ -108,9 +108,8 @@ class block_microlearning extends block_base {
                 'basis' => get_string('basis:' . $basis, 'block_microlearning'),
                 'isestimate' => $basis === 'prediction',
                 // The first item is the main recommendation; remediation items are revision.
-                // The group shown (an activated failure branch counts as remediation).
-                'remediation' => ($item['group'] ?? ($rec->recgroup ?? null))
-                    === \local_microlearning\local\recommendation_window::GROUP_REMEDIATION,
+                'remediation' => $rec
+                    && $rec->recgroup === \local_microlearning\local\recommendation_window::GROUP_REMEDIATION,
                 // Activity type sets the colour (learn: blue, check: violet); revision adds a red marker.
                 'kindclass' => $cm->modname === 'quiz' ? 'check' : 'learn',
                 'kind' => get_string('kind:' . ($cm->modname === 'quiz' ? 'quiz' : 'learn'), 'block_microlearning'),

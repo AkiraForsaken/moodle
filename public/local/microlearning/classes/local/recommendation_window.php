@@ -285,7 +285,15 @@ class recommendation_window {
         if ($this->effective === null) {
             $items = array_map(fn($rec) => ['cmid' => (int) $rec->cmid, 'group' => $rec->recgroup,
                 'trigger' => (int) ($rec->triggercmid ?? 0), 'rec' => $rec], $this->queue);
-            $this->effective = self::effective_queue($items, array_keys($this->active_triggers()));
+            $this->effective = array_map(function (array $item): array {
+                if ($item['rec']->recgroup !== $item['group']) {
+                    // An activated failure branch is shown as remediation: the row says so too,
+                    // so every caller can read $rec->recgroup.
+                    $item['rec'] = clone $item['rec'];
+                    $item['rec']->recgroup = $item['group'];
+                }
+                return $item;
+            }, self::effective_queue($items, array_keys($this->active_triggers())));
         }
         return $this->effective;
     }
@@ -370,9 +378,8 @@ class recommendation_window {
     /**
      * What to show now.
      *
-     * @return array [['rec' => \stdClass|null, 'cm' => \cm_info, 'fallback' => bool,
-     *     'group' => string|null], ...]; 'group' is the group the item is shown in (an
-     *     activated failure branch is remediation although its stored row says contingency).
+     * @return array [['rec' => \stdClass|null, 'cm' => \cm_info, 'fallback' => bool], ...];
+     *     an activated failure branch row carries recgroup remediation.
      */
     public function items(): array {
         $modinfo = get_fast_modinfo($this->course, $this->userid);
@@ -382,14 +389,13 @@ class recommendation_window {
             return $cm && $cm->uservisible && $cm->url;
         }));
         $rows = array_column($openable, 'rec', 'cmid');
-        $groups = array_column($openable, 'group', 'cmid');
         $queue = array_map(fn($item) => ['cmid' => $item['cmid'], 'group' => $item['group']], $openable);
         $maxremediation = $this->snapshot ? (int) $this->snapshot->maxremediation : 3;
         $chosen = self::select($queue, $this->done(), $this->top_n(), $maxremediation);
-        $items = array_map(fn($cmid) => ['rec' => $rows[$cmid], 'cm' => $modinfo->cms[$cmid], 'fallback' => false,
-            'group' => $groups[$cmid] ?? null], $chosen);
+        $items = array_map(fn($cmid) => ['rec' => $rows[$cmid], 'cm' => $modinfo->cms[$cmid], 'fallback' => false],
+            $chosen);
         if (!$items && ($cm = $this->next_unfinished())) {
-            $items[] = ['rec' => null, 'cm' => $cm, 'fallback' => true, 'group' => null];
+            $items[] = ['rec' => null, 'cm' => $cm, 'fallback' => true];
         }
         return $items;
     }

@@ -18,13 +18,14 @@ use local_microlearning\observer;
  */
 final class importer_test extends \advanced_testcase {
     /**
-     * Write a v2 bundle directory for a course with one real and one simulated learner.
+     * Write a bundle directory (current schema) for a course with one real and one simulated learner.
      *
      * @param \stdClass $course
      * @param \stdClass $real
      * @param \stdClass $simulated
      * @param int $cmid Recommended course module.
-     * @param array $options kind, learners, collected_at, mapping_version
+     * @param array $options kind, learners, collected_at, mapping_version, trigger (the quiz
+     *     whose failure activates the simulated learner's contingency row; default $cmid)
      * @return string Bundle directory.
      */
     protected function write_bundle(\stdClass $course, \stdClass $real, \stdClass $simulated, int $cmid,
@@ -70,11 +71,15 @@ final class importer_test extends \advanced_testcase {
             ],
             'recommendations.csv' => [
                 ['userid', 'rank', 'group', 'cmid', 'activity_type', 'kc_id', 'kc_name', 'reason_code',
-                    'reason_text', 'basis', 'evidence'],
+                    'reason_text', 'basis', 'evidence', 'trigger_cmid'],
                 [$simulated->id, 1, 'remediation', $cmid, 'page', 'KC001', 'Topic, with a comma', 'review_weak_kc',
                     'You answered 2 of 8 questions correctly. Read this lesson again.', 'evidence',
-                    '{"attempts": 8, "correct": 2}'],
-                [$real->id, 1, 'forward', $cmid, 'page', '', '', 'start_course', 'Start here.', 'course_order', '{}'],
+                    '{"attempts": 8, "correct": 2}', ''],
+                [$simulated->id, 2, 'contingency', $cmid, 'page', 'KC001', 'Topic, with a comma',
+                    'revise_before_retry', 'Read this lesson again before you retry the quiz.', 'evidence',
+                    '{}', $options['trigger'] ?? $cmid],
+                [$real->id, 1, 'forward', $cmid, 'page', '', '', 'start_course', 'Start here.', 'course_order', '{}',
+                    ''],
             ],
         ];
         $kind = $options['kind'] ?? 'snapshot';
@@ -112,9 +117,10 @@ final class importer_test extends \advanced_testcase {
         $generator = $this->getDataGenerator();
         $course = $generator->create_course();
         $page = $generator->create_module('page', ['course' => $course->id]);
+        $quiz = $generator->create_module('quiz', ['course' => $course->id]);
         $real = $generator->create_and_enrol($course, 'student');
         $simulated = $generator->create_and_enrol($course, 'student', ['idnumber' => 'SIM-0001']);
-        $dir = $this->write_bundle($course, $real, $simulated, $page->cmid);
+        $dir = $this->write_bundle($course, $real, $simulated, $page->cmid, ['trigger' => $quiz->cmid]);
 
         $result = importer::import($dir, (int) $course->id);
 
@@ -137,6 +143,11 @@ final class importer_test extends \advanced_testcase {
         $this->assertNull(repository::profile($snapshot->id, $real->id)->sessioncount);
         $this->assertSame('Topic, with a comma',
             repository::recommendations($snapshot->id, $simulated->id)[0]->kcname);
+        // A failure branch keeps its group and the quiz that activates it; other rows have none.
+        [$plain, $branch] = repository::recommendations($snapshot->id, $simulated->id);
+        $this->assertNull($plain->triggercmid);
+        $this->assertSame('contingency', $branch->recgroup);
+        $this->assertEquals($quiz->cmid, $branch->triggercmid);
 
         $cohort = repository::cohort($snapshot->id);
         $this->assertCount(2, $cohort);
@@ -155,7 +166,7 @@ final class importer_test extends \advanced_testcase {
         global $DB;
         $this->assertEqualsCanonicalizing([$second['snapshotid'], $third['snapshotid']],
             $DB->get_fieldset_select('local_microlearning_snapshot', 'id', 'courseid = ?', [$course->id]));
-        $this->assertSame(4, $DB->count_records('local_microlearning_rec'));
+        $this->assertSame(6, $DB->count_records('local_microlearning_rec'));
         $this->assertSame(2, $DB->count_records('local_microlearning_attempt'));
     }
 
