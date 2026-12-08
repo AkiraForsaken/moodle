@@ -27,10 +27,10 @@ changes the look:
 
 ## The logo
 
-Replace `pix/logo.svg` with your own file, keeping the base name `logo`:
+The theme ships `pix/logo.png`. Replace it with your own file, keeping the base name `logo`:
 
-- an SVG: overwrite `pix/logo.svg`;
-- a PNG: save it as `pix/logo.png` **and delete `pix/logo.svg`** (Moodle prefers the SVG when both exist).
+- a PNG: overwrite `pix/logo.png`;
+- an SVG: save it as `pix/logo.svg` **and delete `pix/logo.png`** (Moodle prefers the SVG when both exist, so the PNG would just be unused).
 
 The bar is dark blue and the logo is shown at most 40 px high, so a white or
 transparent-background version of the logo reads best. Purge the caches

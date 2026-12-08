@@ -123,12 +123,13 @@ foreach ($wanted as $name => [$region, $weight]) {
         $dashboardchanged = true;
         mtrace("{$prefix}add     block $name in $region");
         if ($apply) {
-            $DB->insert_record('block_instances', (object) [
+            $blockid = $DB->insert_record('block_instances', (object) [
                 'blockname' => $name, 'parentcontextid' => $syscontext->id, 'showinsubcontexts' => 0,
                 'requiredbytheme' => 0, 'pagetypepattern' => 'my-index', 'subpagepattern' => (string) $page->id,
                 'defaultregion' => $region, 'defaultweight' => $weight, 'configdata' => '',
                 'timecreated' => time(), 'timemodified' => time(),
             ]);
+            \context_block::instance($blockid); // Every block instance needs its context.
         }
     }
 }
@@ -172,7 +173,7 @@ if (!empty($options['announcement'])) {
                 'timestart' => 0,
                 'timeend' => 0,
                 'pinned' => FORUM_DISCUSSION_UNPINNED,
-                'cmidnumber' => $cm->id,
+                'cmidnumber' => $cm->idnumber,
             ];
             forum_add_discussion($discussion);
         }
