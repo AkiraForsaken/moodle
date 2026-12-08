@@ -4,6 +4,7 @@
 namespace local_microlearning\task;
 
 use local_microlearning\local\engine_client;
+use local_microlearning\observer;
 
 /**
  * Ask the engine to refresh one learner and import the result (queued by the observer).
