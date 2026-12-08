@@ -24,9 +24,13 @@ use local_microlearning\local\repository;
  *                 practice or placement quiz): its answers change the
  *                 learner's knowledge estimates, so the profile and the list
  *                 are brought up to date at once;
- *  - new_learner: a learner was enrolled who has no profile in the snapshot.
+ *  - new_learner: a learner (student role) was added who has no profile in
+ *                 the snapshot.
  *
- * At most one request per learner and course is pending. An observer must
+ * At most one request per learner and course is pending. A quiz submitted
+ * while a request is pending renews it (new time, so a refresh already
+ * collecting does not answer it, and the refresh task is queued again): the
+ * submitted answers are never left out of the learner's next profile. An observer must
  * never break the page the learner is on, so every failure is swallowed and
  * reported through debugging() only.
  *
@@ -67,7 +71,7 @@ class observer {
     }
 
     /**
-     * A submitted quiz attempt: always a refresh (failed or not).
+     * A submitted quiz attempt: a refresh, unless it failed and refreshonfail is off.
      *
      * @param \mod_quiz\event\attempt_submitted $event
      */
@@ -77,7 +81,7 @@ class observer {
             require_once($CFG->libdir . '/gradelib.php');
             $userid = (int) ($event->relateduserid ?: $event->userid);
             $course = self::course_with_snapshot((int) $event->courseid);
-            if (!$course || !$userid || self::pending($course->id, $userid)
+            if (!$course || !$userid
                     || !repository::profile(repository::active_snapshot($course->id)->id, $userid)) {
                 return;
             }
@@ -85,35 +89,38 @@ class observer {
             if ($attempt && !empty($attempt->preview)) {
                 return; // A teacher's preview is not learner evidence.
             }
-            if (get_config('local_microlearning', 'refreshonfail') !== '0') {
-                $quiz = $attempt ? $DB->get_record('quiz', ['id' => $attempt->quiz], 'id, sumgrades') : null;
-                $item = $quiz ? \grade_item::fetch(['itemtype' => 'mod', 'itemmodule' => 'quiz',
-                    'iteminstance' => $quiz->id, 'courseid' => $course->id, 'itemnumber' => 0]) : null;
-                // grademax > 0: a division error here would also lose the refresh below.
-                if ($item && (float) $item->gradepass > 0 && (float) $item->grademax > 0
-                        && (float) $quiz->sumgrades > 0 && $attempt->sumgrades !== null) {
-                    $score = (float) $attempt->sumgrades / (float) $quiz->sumgrades;
-                    $pass = (float) $item->gradepass / (float) $item->grademax;
-                    if ($score + 1e-9 < $pass) {
-                        self::request($course->id, $userid, self::REASON_QUIZ_FAILED);
-                        return;
-                    }
-                }
+            $quiz = $attempt ? $DB->get_record('quiz', ['id' => $attempt->quiz], 'id, sumgrades') : null;
+            $item = $quiz ? \grade_item::fetch(['itemtype' => 'mod', 'itemmodule' => 'quiz',
+                'iteminstance' => $quiz->id, 'courseid' => $course->id, 'itemnumber' => 0]) : null;
+            $failed = false;
+            // grademax > 0: a division error here would also lose the refresh below.
+            if ($item && (float) $item->gradepass > 0 && (float) $item->grademax > 0
+                    && (float) $quiz->sumgrades > 0 && $attempt->sumgrades !== null) {
+                $score = (float) $attempt->sumgrades / (float) $quiz->sumgrades;
+                $failed = $score + 1e-9 < (float) $item->gradepass / (float) $item->grademax;
             }
-            self::request($course->id, $userid, self::REASON_QUIZ_SUBMITTED);
+            if ($failed && get_config('local_microlearning', 'refreshonfail') === '0') {
+                return; // Failed attempts wait for the next list refresh or the nightly run.
+            }
+            self::request($course->id, $userid, $failed ? self::REASON_QUIZ_FAILED : self::REASON_QUIZ_SUBMITTED,
+                true);
         });
     }
 
     /**
-     * A new enrolment: a learner without a profile gets one at the next refresh.
+     * A role assigned in a course: a new learner without a profile gets one at
+     * the next refresh. Only learners (the student role, actively enrolled)
+     * count: the engine collects students only, so a teacher's request could
+     * never be answered.
      *
-     * @param \core\event\user_enrolment_created $event
+     * @param \core\event\role_assigned $event
      */
     public static function learner_enrolled(\core\event\base $event): void {
         self::guarded(function () use ($event) {
             $userid = (int) $event->relateduserid;
             $course = self::course_with_snapshot((int) $event->courseid);
-            if (!$course || !$userid || self::pending($course->id, $userid)) {
+            if (!$course || !$userid || self::pending($course->id, $userid)
+                    || !self::is_learner($course->id, $userid)) {
                 return;
             }
             $snapshot = repository::active_snapshot($course->id);
@@ -124,17 +131,50 @@ class observer {
     }
 
     /**
+     * A deleted course: remove its snapshots and refresh requests (personal
+     * data that the privacy API could no longer reach without the course context).
+     *
+     * @param \core\event\course_deleted $event
+     */
+    public static function course_deleted(\core\event\base $event): void {
+        self::guarded(function () use ($event) {
+            global $DB;
+            $courseid = (int) $event->objectid;
+            foreach ($DB->get_fieldset_select('local_microlearning_snapshot', 'id', 'courseid = ?', [$courseid]) as $id) {
+                local\importer::delete_snapshot((int) $id);
+            }
+            $DB->delete_records('local_microlearning_refresh', ['courseid' => $courseid]);
+        });
+    }
+
+    /**
      * Write a request row (one pending request per learner and course).
      *
      * @param int $courseid
      * @param int $userid
      * @param string $reason
-     * @return bool True if a request was written.
+     * @param bool $renew New evidence (a quiz): a pending request gets this
+     *     time and reason and the task is queued again, so a refresh that is
+     *     already collecting does not answer it. Not for list_done: a view
+     *     renewing it on every page would keep the request open forever.
+     * @return bool True if a request was written or renewed.
      */
-    public static function request(int $courseid, int $userid, string $reason): bool {
+    public static function request(int $courseid, int $userid, string $reason, bool $renew = false): bool {
         global $DB;
         if (self::pending($courseid, $userid)) {
-            return false;
+            if (!$renew) {
+                return false;
+            }
+            $DB->set_field_select('local_microlearning_refresh', 'timecreated', time(),
+                'courseid = :courseid AND userid = :userid AND timeprocessed IS NULL',
+                ['courseid' => $courseid, 'userid' => $userid]);
+            $DB->set_field_select('local_microlearning_refresh', 'reason', $reason,
+                'courseid = :courseid AND userid = :userid AND timeprocessed IS NULL',
+                ['courseid' => $courseid, 'userid' => $userid]);
+            if (local\engine_client::configured()) {
+                task\refresh_learner::queue($courseid, $userid, 'renewed');
+            }
+            return true;
         }
         $DB->insert_record('local_microlearning_refresh', (object) [
             'courseid' => $courseid,
@@ -161,6 +201,37 @@ class observer {
         return $DB->record_exists_select('local_microlearning_refresh',
             'courseid = :courseid AND userid = :userid AND timeprocessed IS NULL',
             ['courseid' => $courseid, 'userid' => $userid]);
+    }
+
+    /**
+     * Is the user a learner of the course: the student role there and an active enrolment?
+     *
+     * @param int $courseid
+     * @param int $userid
+     * @return bool
+     */
+    public static function is_learner(int $courseid, int $userid): bool {
+        global $DB;
+        $context = \context_course::instance($courseid);
+        $roleid = $DB->get_field('role', 'id', ['shortname' => 'student']);
+        return $roleid && user_has_role_assignment($userid, (int) $roleid, $context->id)
+            && is_enrolled($context, $userid, '', true);
+    }
+
+    /**
+     * Mark a learner's pending requests answered without a refresh (no longer a learner).
+     *
+     * @param int $courseid
+     * @param int $userid
+     * @return int Requests closed.
+     */
+    public static function close_pending(int $courseid, int $userid): int {
+        global $DB;
+        $where = 'courseid = :courseid AND userid = :userid AND timeprocessed IS NULL';
+        $params = ['courseid' => $courseid, 'userid' => $userid];
+        $count = $DB->count_records_select('local_microlearning_refresh', $where, $params);
+        $DB->set_field_select('local_microlearning_refresh', 'timeprocessed', time(), $where, $params);
+        return $count;
     }
 
     /**

@@ -54,7 +54,7 @@ if ($action !== '' && $client) {
             redirect($returnurl, get_string('engine:trainingstarted', 'local_microlearning'), null,
                 \core\output\notification::NOTIFY_SUCCESS);
         } catch (\moodle_exception $e) {
-            redirect($returnurl, get_string('errorengine', 'local_microlearning', $e->a ?? $e->getMessage()), null,
+            redirect($returnurl, get_string('errorengine', 'local_microlearning', s($e->a ?? $e->getMessage())), null,
                 \core\output\notification::NOTIFY_ERROR);
         }
     }

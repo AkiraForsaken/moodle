@@ -33,6 +33,16 @@ if (!$self || !$canviewall) {
     // Someone else's profile needs viewprofiles; one's own needs viewownprofile.
     require_capability($self ? 'local/microlearning:viewownprofile' : 'local/microlearning:viewprofiles', $context);
 }
+if (!$self && groups_get_course_groupmode($course) == SEPARATEGROUPS
+        && !has_capability('moodle/site:accessallgroups', $context)) {
+    // Separate groups: a teacher sees the learners of their own groups only.
+    $shared = array_intersect_key(groups_get_all_groups($course->id, $userid),
+        groups_get_all_groups($course->id, $USER->id));
+    if (!$shared) {
+        throw new moodle_exception('nogroupaccess', 'local_microlearning',
+            new moodle_url('/local/microlearning/index.php', ['id' => $course->id]));
+    }
+}
 
 $overview = new moodle_url('/local/microlearning/index.php', ['id' => $course->id]);
 $PAGE->set_url('/local/microlearning/profile.php', ['id' => $course->id, 'userid' => $userid]);

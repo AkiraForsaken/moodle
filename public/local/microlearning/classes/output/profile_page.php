@@ -91,7 +91,9 @@ class profile_page implements renderable, templatable {
         $modinfo = get_fast_modinfo($this->course);
         $link = function (?int $cmid) use ($modinfo): ?array {
             $cm = $cmid ? ($modinfo->cms[$cmid] ?? null) : null;
-            return $cm && $cm->url ? ['name' => $cm->get_formatted_name(), 'url' => $cm->url->out(false)] : null;
+            // Only activities the viewer can open (not one still locked behind a placement quiz).
+            return $cm && $cm->uservisible && $cm->url
+                ? ['name' => $cm->get_formatted_name(), 'url' => $cm->url->out(false)] : null;
         };
 
         $unitcounts = [];

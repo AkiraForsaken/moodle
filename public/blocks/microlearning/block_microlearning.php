@@ -84,6 +84,8 @@ class block_microlearning extends block_base {
             // Nothing imported yet: say so to teachers, stay invisible for students.
             if ($canviewprofiles) {
                 $this->content->text = get_string('nosnapshot', 'block_microlearning');
+            } else {
+                $this->content->footer = ''; // An empty block is not shown at all.
             }
             return $this->content;
         }

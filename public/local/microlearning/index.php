@@ -30,11 +30,18 @@ $context = context_course::instance($course->id);
 require_capability('local/microlearning:viewprofiles', $context);
 
 // Groups this teacher may look at; a group id from the URL must be one of them.
+// In separate groups mode without accessallgroups, only the teacher's own
+// groups can be shown: no "all groups" view.
+$restricted = groups_get_course_groupmode($course) == SEPARATEGROUPS
+    && !has_capability('moodle/site:accessallgroups', $context);
 $groups = has_capability('moodle/site:accessallgroups', $context)
     ? groups_get_all_groups($course->id)
     : groups_get_all_groups($course->id, $USER->id);
 if ($groupid && !isset($groups[$groupid])) {
     $groupid = 0;
+}
+if ($restricted && !$groupid && $groups) {
+    $groupid = (int) array_key_first($groups);
 }
 $perpage = in_array($perpage, [10, 25, 50, 100]) ? $perpage : 25;
 
@@ -48,6 +55,12 @@ $PAGE->set_heading($course->fullname);
 
 echo $OUTPUT->header();
 echo $OUTPUT->heading(get_string('learnerprofiles', 'local_microlearning'));
+if ($restricted && !$groups) {
+    echo $OUTPUT->notification(get_string('nogroupaccess', 'local_microlearning'),
+        \core\output\notification::NOTIFY_INFO, false);
+    echo $OUTPUT->footer();
+    exit;
+}
 
 $snapshot = repository::active_snapshot($course->id);
 if (!$snapshot) {
@@ -75,7 +88,7 @@ if (count($counts) > 1) {
     $filterhtml .= html_writer::alist($pills, ['class' => 'nav nav-pills ml-pills']);
 }
 if ($groups) {
-    $options = [0 => get_string('allgroups', 'local_microlearning')];
+    $options = $restricted ? [] : [0 => get_string('allgroups', 'local_microlearning')];
     foreach ($groups as $group) {
         $options[$group->id] = format_string($group->name);
     }

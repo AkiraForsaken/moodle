@@ -21,6 +21,9 @@ if ($hassiteconfig) {
     $settings->add(new admin_setting_configcheckbox('local_microlearning/refreshonfail',
         get_string('refreshonfail', 'local_microlearning'),
         get_string('refreshonfail_desc', 'local_microlearning'), 1));
+    $settings->add(new admin_setting_configcheckbox('local_microlearning/showsimulatedwarning',
+        get_string('showsimulatedwarning', 'local_microlearning'),
+        get_string('showsimulatedwarning_desc', 'local_microlearning'), 1));
     $settings->add(new admin_setting_heading('local_microlearning/engine',
         get_string('engine', 'local_microlearning'), get_string('engine_desc', 'local_microlearning')));
     $settings->add(new admin_setting_configtext('local_microlearning/engineurl',

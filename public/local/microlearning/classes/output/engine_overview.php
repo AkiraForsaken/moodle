@@ -63,7 +63,7 @@ class engine_overview implements renderable, templatable {
         $tiles = [
             ['label' => get_string('engine:status', 'local_microlearning'),
              'value' => get_string($health ? 'engine:reachable' : 'engine:unreachable', 'local_microlearning'),
-             'detail' => $health ? get_string('engine:version', 'local_microlearning', s($health['version'] ?? '?')) : '',
+             'detail' => $health ? get_string('engine:version', 'local_microlearning', (string) ($health['version'] ?? '?')) : '',
              'color' => $health ? '#008300' : '#d03b3b'],
             ['label' => get_string('engine:courses', 'local_microlearning'), 'value' => count($served),
              'detail' => '', 'color' => '#2a78d6'],

@@ -137,6 +137,9 @@ class cohort_page implements renderable, templatable {
         $units = [];
         $dimensions = [];
         foreach ($states as $state) {
+            if ($state->unitnumber === null || $state->kcdimension === null) {
+                continue; // A KC without a unit or dimension (unmapped) has no cell in the grid.
+            }
             $units[(int) $state->unitnumber] = $units[(int) $state->unitnumber] ?? $state->topic;
             $dimensions[$state->kcdimension] = true;
         }

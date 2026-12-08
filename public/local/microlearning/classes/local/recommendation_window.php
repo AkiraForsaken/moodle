@@ -41,9 +41,6 @@ class recommendation_window {
     /** @var string A row of a failure branch, shown only once its quiz is failed. */
     const GROUP_CONTINGENCY = 'contingency';
 
-    /** @var string[] Reasons done once the activity is complete. */
-    const COMPLETION_REASONS = ['continue_course', 'start_course', 'prepare_predicted_difficulty'];
-
     /** @var string[] Reasons done once their lesson is read again. */
     const REREAD_REASONS = ['review_weak_kc', 'revise_before_retry', 'revisit_prerequisite'];
 
@@ -271,7 +268,8 @@ class recommendation_window {
         foreach ($this->finished_since($triggers, $this->refreshed_at()) as $cmid => $timefinish) {
             $cm = $modinfo->cms[$cmid] ?? null;
             if ($cm && $completion->is_enabled($cm)
-                    && (int) $completion->get_data($cm, false, $this->userid)->completionstate === COMPLETION_COMPLETE_FAIL) {
+                    && in_array((int) $completion->get_data($cm, false, $this->userid)->completionstate,
+                        [COMPLETION_COMPLETE_FAIL, COMPLETION_COMPLETE_FAIL_HIDDEN], true)) {
                 $this->active[$cmid] = $timefinish;
             }
         }
@@ -343,6 +341,9 @@ class recommendation_window {
                 if (!$cm || !$completion->is_enabled($cm)) {
                     $isdone = false;
                 } else {
+                    // Dealt with once any completion is recorded, a failed one too (the
+                    // failure branch takes over from there); a retry needs the pass.
+                    // next_unfinished() asks a different question: what is not yet passed.
                     $state = (int) $completion->get_data($cm, false, $this->userid)->completionstate;
                     $isdone = $rec->reasoncode === 'retry_quiz'
                         ? $state === COMPLETION_COMPLETE_PASS

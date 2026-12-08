@@ -87,7 +87,7 @@ class engine_course implements renderable, templatable {
             'canrebuild' => (bool) $this->client && (bool) $this->course && !$running,
             'cantrain' => (bool) $this->client && (bool) $this->course && $trainready && !$running,
             'trainingpopulation' => $training ? self::population($training) : '',
-            'trainblocked' => array_map(fn($reason) => ['reason' => s($reason)], $trainblocked),
+            'trainblocked' => array_map(fn($reason) => ['reason' => (string) $reason], $trainblocked),
             'busy' => !empty($running),
         ];
     }
@@ -101,7 +101,7 @@ class engine_course implements renderable, templatable {
     protected static function population(string $population): string {
         $manager = get_string_manager();
         return $manager->string_exists('population:' . $population, 'local_microlearning')
-            ? get_string('population:' . $population, 'local_microlearning') : s($population);
+            ? get_string('population:' . $population, 'local_microlearning') : $population;
     }
 
     /**
@@ -167,7 +167,7 @@ class engine_course implements renderable, templatable {
      */
     protected function decision(renderer_base $output, array $model): ?array {
         $gate = $model['gate'] ?? null;
-        if (!$gate || $gate['deep_auc'] === null || $gate['bkt_auc'] === null) {
+        if (!$gate || ($gate['deep_auc'] ?? null) === null || ($gate['bkt_auc'] ?? null) === null) {
             return null;
         }
         $deep = round((float) $gate['deep_auc'], 4);
@@ -212,7 +212,7 @@ class engine_course implements renderable, templatable {
             'targets' => (int) ($gate['n_targets'] ?? 0),
             'testlearners' => (int) ($gate['n_test_learners'] ?? 0),
             'promoted' => (int) ($model['phase'] ?? 1) === 3,
-            'reason' => s((string) ($model['reason'] ?? '')),
+            'reason' => (string) ($model['reason'] ?? ''),
             'chart' => $output->render($chart),
         ];
     }
@@ -229,8 +229,8 @@ class engine_course implements renderable, templatable {
             'active' => (bool) $snap->active,
             'generated' => userdate($snap->timegenerated, $format),
             'imported' => userdate($snap->timeimported, $format),
-            'cohort' => s((string) $snap->cohort),
-            'version' => s((string) $snap->recommenderversion),
+            'cohort' => (string) $snap->cohort,
+            'version' => (string) $snap->recommenderversion,
         ], repository::snapshot_history($this->courseid));
     }
 }

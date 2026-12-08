@@ -62,7 +62,9 @@ class engine_client {
      * @return array
      */
     public function refresh(int $courseid, int $userid): array {
-        return $this->finished($this->call('POST', "/v1/courses/{$courseid}/learners/{$userid}/refresh?wait=1"));
+        // No bundle when the engine found no student to refresh (see refresh_and_import).
+        return $this->finished($this->call('POST', "/v1/courses/{$courseid}/learners/{$userid}/refresh?wait=1"),
+            false);
     }
 
     /**
@@ -143,6 +145,10 @@ class engine_client {
      */
     public function refresh_and_import(int $courseid, int $userid): array {
         $job = $this->refresh($courseid, $userid);
+        if (empty($job['result']['bundle']['bundle_id'])) {
+            // The engine's roster does not hold this user as a student: close the request.
+            return ['kind' => 'none', 'requestsprocessed' => \local_microlearning\observer::close_pending($courseid, $userid)];
+        }
         try {
             return $this->import_bundle($courseid, $job['result']['bundle']['bundle_id']);
         } catch (\moodle_exception $e) {
@@ -155,13 +161,22 @@ class engine_client {
     }
 
     /**
-     * A job answer must be finished (200); 202 means the engine is still working.
+     * A finished job. A 202 answer (queued or running past the engine's wait)
+     * is polled at /v1/jobs/<id> until it ends or this client's timeout passes;
+     * the same job is never started twice.
      *
      * @param array $job
+     * @param bool $needbundle A finished job must name a bundle.
      * @return array
      */
-    protected function finished(array $job): array {
-        if (($job['state'] ?? '') !== 'done' || empty($job['result']['bundle']['bundle_id'])) {
+    protected function finished(array $job, bool $needbundle = true): array {
+        $deadline = time() + $this->timeout;
+        while (in_array($job['state'] ?? '', ['queued', 'running'], true) && time() < $deadline
+                && preg_match('/^[A-Za-z0-9_-]{1,64}$/', (string) ($job['job_id'] ?? ''))) {
+            sleep(5);
+            $job = $this->call('GET', '/v1/jobs/' . $job['job_id']);
+        }
+        if (($job['state'] ?? '') !== 'done' || ($needbundle && empty($job['result']['bundle']['bundle_id']))) {
             throw new \moodle_exception('errorengine', 'local_microlearning', '',
                 'job ' . ($job['job_id'] ?? '?') . ' is ' . ($job['state'] ?? 'unknown'));
         }
@@ -182,11 +197,16 @@ class engine_client {
         if ($this->url === '') {
             throw new \moodle_exception('errorengine', 'local_microlearning', '', 'no engine URL configured');
         }
+        if (!preg_match('~^https?://~i', $this->url)) {
+            throw new \moodle_exception('errorengine', 'local_microlearning', '', 'the engine URL must start with http:// or https://');
+        }
         // The URL is set by the site administrator and is usually a private address
         // (the engine runs next to Moodle), which curl's default host blocklist refuses.
         $curl = new \curl(['ignoresecurity' => true]);
         $curl->setHeader(['X-API-Token: ' . $this->token, 'Accept: application/json']);
-        $options = ['CURLOPT_TIMEOUT' => $this->timeout, 'CURLOPT_CONNECTTIMEOUT' => 10];
+        // No redirects: the token header would follow them to any host.
+        $options = ['CURLOPT_TIMEOUT' => $this->timeout, 'CURLOPT_CONNECTTIMEOUT' => 10,
+            'CURLOPT_FOLLOWLOCATION' => 0];
         $url = $this->url . $path;
         if ($savepath !== null) {
             $curl->download_one($url, null, $options + ['filepath' => $savepath]);

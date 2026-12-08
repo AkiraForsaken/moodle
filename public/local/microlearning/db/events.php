@@ -30,8 +30,15 @@ $observers = [
         'internal' => false,
     ],
     [
-        'eventname' => '\core\event\user_enrolment_created',
+        // Role, not enrolment: user_enrolment_created fires before the role is
+        // assigned and for teachers too; the engine only knows students.
+        'eventname' => '\core\event\role_assigned',
         'callback' => '\local_microlearning\observer::learner_enrolled',
+        'internal' => false,
+    ],
+    [
+        'eventname' => '\core\event\course_deleted',
+        'callback' => '\local_microlearning\observer::course_deleted',
         'internal' => false,
     ],
 ];

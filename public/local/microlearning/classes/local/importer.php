@@ -69,6 +69,19 @@ class importer {
         global $DB;
 
         [$manifest, $rows] = self::read_bundle($dir, $courseid, self::KIND_SNAPSHOT);
+        return self::with_course_lock($courseid, fn() => self::import_snapshot_rows($manifest, $rows, $courseid));
+    }
+
+    /**
+     * Write a checked snapshot bundle (the course lock is held).
+     *
+     * @param array $manifest
+     * @param array $rows
+     * @param int $courseid
+     * @return array
+     */
+    protected static function import_snapshot_rows(array $manifest, array $rows, int $courseid): array {
+        global $DB;
         $now = time();
         $collectedat = (int) ($manifest['collected_at'] ?? 0) ?: $now;
         $transaction = $DB->start_delegated_transaction();
@@ -128,6 +141,20 @@ class importer {
         global $DB;
 
         [$manifest, $rows] = self::read_bundle($dir, $courseid, self::KIND_LEARNER_UPDATE);
+        return self::with_course_lock($courseid, fn() => self::update_learner_rows($manifest, $rows, $courseid));
+    }
+
+    /**
+     * Write a checked learner_update bundle (the course lock is held, so the
+     * active snapshot read here is still active when the rows are written).
+     *
+     * @param array $manifest
+     * @param array $rows
+     * @param int $courseid
+     * @return array
+     */
+    protected static function update_learner_rows(array $manifest, array $rows, int $courseid): array {
+        global $DB;
         $snapshot = repository::active_snapshot($courseid);
         if (!$snapshot) {
             throw new \moodle_exception('errornosnapshotforupdate', 'local_microlearning');
@@ -180,6 +207,27 @@ class importer {
             'rows' => array_map('count', $rows),
             'requestsprocessed' => $processed,
         ];
+    }
+
+    /**
+     * Run $body holding the course's import lock: one import per course at a
+     * time (cron runners, the refresh task and the CLI may overlap).
+     *
+     * @param int $courseid
+     * @param callable $body
+     * @return mixed What $body returns.
+     */
+    protected static function with_course_lock(int $courseid, callable $body) {
+        $factory = \core\lock\lock_config::get_lock_factory('local_microlearning');
+        $lock = $factory->get_lock("import_course_{$courseid}", 120);
+        if (!$lock) {
+            throw new \moodle_exception('errorimportbusy', 'local_microlearning', '', $courseid);
+        }
+        try {
+            return $body();
+        } finally {
+            $lock->release();
+        }
     }
 
     /**
@@ -424,7 +472,18 @@ class importer {
             throw new \moodle_exception('errorchecksum', 'local_microlearning', '', $name);
         }
         $handle = fopen($path, 'r');
+        if ($handle === false) {
+            throw new \moodle_exception('errormissingfile', 'local_microlearning', '', $path);
+        }
         $header = fgetcsv($handle, null, ',', '"', '');
+        if (!is_array($header) || $header === [null]) {
+            // An empty file: acceptable only where the manifest expects no rows.
+            fclose($handle);
+            if ((int) $manifest['files'][$name]['rows'] === 0) {
+                return [];
+            }
+            throw new \moodle_exception('errorcsv', 'local_microlearning', '', $name);
+        }
         $rows = [];
         while (($cells = fgetcsv($handle, null, ',', '"', '')) !== false) {
             if ($cells === [null]) {

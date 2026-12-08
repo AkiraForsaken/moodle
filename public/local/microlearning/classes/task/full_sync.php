@@ -26,7 +26,12 @@ class full_sync extends \core\task\scheduled_task {
             return;
         }
         $client = new engine_client();
-        $courseids = $DB->get_fieldset_select('local_microlearning_snapshot', 'DISTINCT courseid', 'active = 1');
+        // Only courses that still exist (a deleted course's rows are removed by the observer).
+        $courseids = $DB->get_fieldset_sql(
+            'SELECT DISTINCT s.courseid
+               FROM {local_microlearning_snapshot} s
+               JOIN {course} c ON c.id = s.courseid
+              WHERE s.active = 1');
         $failed = 0;
         foreach ($courseids as $courseid) {
             try {

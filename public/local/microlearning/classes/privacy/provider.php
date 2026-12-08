@@ -8,6 +8,7 @@ use core_privacy\local\request\approved_contextlist;
 use core_privacy\local\request\approved_userlist;
 use core_privacy\local\request\contextlist;
 use core_privacy\local\request\userlist;
+use core_privacy\local\request\transform;
 use core_privacy\local\request\writer;
 
 /**
@@ -25,18 +26,26 @@ class provider implements
 
     /** @var array Tables holding rows per user, with the fields described to the user. */
     const USER_TABLES = [
-        'local_microlearning_profile' => ['population', 'knowledgephase', 'knowledgemodel',
-            'sessioncount', 'learningseconds', 'completedactivities', 'courseprogress',
-            'lastactive', 'quizattempts', 'learningdays', 'timerefreshed'],
-        'local_microlearning_kcstate' => ['kcid', 'kcname', 'attemptcount', 'correctcount', 'lastattempt',
-            'knowledgelevel', 'observedaccuracy', 'predictedcorrectness', 'concernstatus', 'reason'],
-        'local_microlearning_skill' => ['skillname', 'meanpredicted', 'meanobserved', 'attemptcount', 'weakcount'],
-        'local_microlearning_dim' => ['dimension', 'meanpredicted', 'meanobserved', 'attemptcount'],
-        'local_microlearning_attempt' => ['cmid', 'timefinish', 'score', 'passed'],
-        'local_microlearning_rec' => ['recrank', 'recgroup', 'triggercmid', 'cmid', 'kcid', 'reasoncode', 'reasontext',
-            'basis', 'evidence'],
+        'local_microlearning_profile' => ['population', 'knowledgephase', 'knowledgemodel', 'knowledgestatus',
+            'engagementstatus', 'sessioncount', 'learningseconds', 'completedactivities', 'courseprogress',
+            'lastactive', 'quizattempts', 'learningdays', 'timerefreshed', 'timeimported'],
+        'local_microlearning_kcstate' => ['kcid', 'kcname', 'kcdimension', 'topic', 'unitnumber', 'kcorder',
+            'lessoncmid', 'quizcmid', 'attemptcount', 'correctcount', 'lastattempt', 'knowledgelevel',
+            'observedaccuracy', 'predictedcorrectness', 'statestatus', 'concernstatus', 'reason'],
+        'local_microlearning_skill' => ['skillid', 'skillname', 'kcdimension', 'unitnumber', 'kccount',
+            'estimatedkccount', 'meanpredicted', 'meanobserved', 'attemptcount', 'strongcount', 'developingcount',
+            'weakcount', 'startedcount', 'notassessedcount'],
+        'local_microlearning_rec' => ['recrank', 'recgroup', 'triggercmid', 'cmid', 'activitytype', 'kcid', 'kcname',
+            'reasoncode', 'reasontext', 'basis', 'evidence'],
+        'local_microlearning_dim' => ['dimension', 'kccount', 'estimatedkccount', 'meanpredicted', 'meanobserved',
+            'attemptcount', 'strongcount', 'developingcount', 'weakcount', 'startedcount', 'notassessedcount'],
+        'local_microlearning_attempt' => ['cmid', 'attempt', 'timefinish', 'score', 'passfraction', 'passed'],
         'local_microlearning_refresh' => ['reason', 'timecreated', 'timeprocessed'],
     ];
+
+    /** @var string[] Fields holding Unix times: exported as readable dates. */
+    const TIME_FIELDS = ['lastactive', 'timerefreshed', 'timeimported', 'lastattempt', 'timefinish',
+        'timecreated', 'timeprocessed'];
 
     /**
      * Describe the stored data.
@@ -113,9 +122,18 @@ class provider implements
             foreach (array_keys(self::USER_TABLES) as $table) {
                 $rows = $DB->get_records($table, ['courseid' => $context->instanceid, 'userid' => $userid], 'id');
                 if ($rows) {
+                    $fields = self::USER_TABLES[$table];
+                    $export = array_map(function ($row) use ($fields) {
+                        $out = [];
+                        foreach ($fields as $field) {
+                            $value = $row->$field ?? null;
+                            $out[$field] = $value !== null && in_array($field, self::TIME_FIELDS, true)
+                                ? transform::datetime((int) $value) : $value;
+                        }
+                        return (object) $out;
+                    }, array_values($rows));
                     writer::with_context($context)->export_data(
-                        [get_string('pluginname', 'local_microlearning'), $table],
-                        (object) ['rows' => array_values($rows)]);
+                        [get_string('pluginname', 'local_microlearning'), $table], (object) ['rows' => $export]);
                 }
             }
         }

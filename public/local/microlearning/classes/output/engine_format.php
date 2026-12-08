@@ -72,7 +72,7 @@ class engine_format {
                 'statecolor' => $states[$state] ?? 'secondary',
                 'started' => self::date($job['started_at'] ?? $job['created_at'] ?? null),
                 'duration' => ($start && $end) ? format_time(max(1, $end - $start)) : '-',
-                'error' => isset($job['error']) ? shorten_text(s($job['error']), 160) : '',
+                'error' => isset($job['error']) ? shorten_text((string) $job['error'], 160) : '',
             ];
         }
         return $rows;

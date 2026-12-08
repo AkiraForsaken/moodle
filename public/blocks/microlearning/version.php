@@ -11,9 +11,9 @@
 defined('MOODLE_INTERNAL') || die();
 
 $plugin->component = 'block_microlearning';
-$plugin->version = 2026112200;
+$plugin->version = 2026120800;
 $plugin->requires = 2026041000; // Moodle 5.2.
 $plugin->maturity = MATURITY_ALPHA;
-$plugin->release = '0.2.0';
+$plugin->release = '0.2.1';
 // All data comes from the local plugin; the block only displays it.
-$plugin->dependencies = ['local_microlearning' => 2026112200];
+$plugin->dependencies = ['local_microlearning' => 2026120800];

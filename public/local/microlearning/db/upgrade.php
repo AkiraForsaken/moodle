@@ -50,5 +50,20 @@ function xmldb_local_microlearning_upgrade($oldversion) {
         upgrade_plugin_savepoint(true, 2026111900, 'local', 'microlearning');
     }
 
+    if ($oldversion < 2026120800) {
+        // Courses deleted before the course_deleted observer existed left their
+        // snapshots and refresh requests behind: remove them.
+        $orphans = $DB->get_fieldset_sql(
+            'SELECT s.id FROM {local_microlearning_snapshot} s
+          LEFT JOIN {course} c ON c.id = s.courseid
+              WHERE c.id IS NULL');
+        foreach ($orphans as $snapshotid) {
+            \local_microlearning\local\importer::delete_snapshot((int) $snapshotid);
+        }
+        $DB->delete_records_select('local_microlearning_refresh',
+            'courseid NOT IN (SELECT id FROM {course})');
+        upgrade_plugin_savepoint(true, 2026120800, 'local', 'microlearning');
+    }
+
     return true;
 }
