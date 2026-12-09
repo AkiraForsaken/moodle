@@ -1,33 +1,237 @@
-/* block_microlearning: the main recommendation stands out; the rest is a compact list.
-   Colour = activity type: Learn (lesson, page) blue #2a78d6, Check (quiz) green #008300
-   (categorical slots 1 and 6; validated with red: normal-vision ΔE >= 24, CVD 7.2 vs red, so every item also carries its text pill). Revision is not a type but a
-   state: a red marker (#e34948) and a red "Revision" pill on top of the type colour. */
-.block_microlearning { --ml-learn: #2a78d6; --ml-learn-dark: #104281; --ml-learn-bg: #eef5fd;
-    --ml-check: #008300; --ml-check-dark: #005c00; --ml-check-bg: #edf7ed; --ml-revise: #e34948; }
-.block_microlearning .ml-type-learn { --ml-type: var(--ml-learn); --ml-type-dark: var(--ml-learn-dark); --ml-type-bg: var(--ml-learn-bg); }
-.block_microlearning .ml-type-check { --ml-type: var(--ml-check); --ml-type-dark: var(--ml-check-dark); --ml-type-bg: var(--ml-check-bg); }
+/* block_microlearning: the learner's next activities. The first one is the main
+   recommendation ("Up next" card with a button); the others follow as a compact list.
 
-.block_microlearning .ml-main { border: 2px solid var(--ml-type); border-radius: .75rem; padding: .75rem .85rem;
-    background: linear-gradient(180deg, var(--ml-type-bg) 0%, #ffffff 100%); box-shadow: 0 2px 6px rgba(11, 11, 11, .10);
-    margin-bottom: .9rem; }
-.block_microlearning .ml-main-remediation { border-left: 6px solid var(--ml-revise); }
-.block_microlearning .ml-main-kicker { display: flex; justify-content: space-between; align-items: center; gap: .3rem;
-    font-size: .7rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--ml-type-dark);
-    margin-bottom: .3rem; }
-.block_microlearning .ml-pill { display: inline-block; border-radius: 999px; padding: .05rem .5rem; color: #fff;
-    font-size: .68rem; font-weight: 700; letter-spacing: .03em; text-transform: uppercase; }
-.block_microlearning .ml-pill-learn { background: var(--ml-learn); }
-.block_microlearning .ml-pill-check { background: var(--ml-check); }
-.block_microlearning .ml-pill-revise { background: var(--ml-revise); }
-.block_microlearning .ml-main-title { font-size: 1.05rem; font-weight: 700; text-decoration: none; color: var(--ml-type-dark); }
-.block_microlearning .ml-main-title .icon { width: 1.4rem; height: 1.4rem; }
-.block_microlearning .ml-main-reason { font-size: .875rem; margin-top: .25rem; }
-.block_microlearning .ml-btn-learn { background: var(--ml-learn); border-color: var(--ml-learn); color: #fff; }
-.block_microlearning .ml-btn-check { background: var(--ml-check); border-color: var(--ml-check); color: #fff; }
-.block_microlearning .ml-btn-learn:hover, .block_microlearning .ml-btn-check:hover { filter: brightness(.9); color: #fff; }
-.block_microlearning .ml-also { font-size: .75rem; font-weight: 600; text-transform: uppercase; letter-spacing: .05em;
-    color: #52514e; margin-bottom: .4rem; }
-.block_microlearning .ml-rest li { padding: .35rem 0 .35rem .6rem; border-left: 4px solid var(--ml-type); margin-bottom: .6rem; }
-.block_microlearning .ml-rest li.ml-rest-remediation { box-shadow: inset 3px 0 0 var(--ml-revise); }
-.block_microlearning .ml-rest a { font-weight: 600; font-size: .9rem; color: var(--ml-type-dark); }
-.block_microlearning .ml-rest-reason { color: #52514e; }
+   Activity type: Learn (lesson, page) blue, Check (quiz) green. Revision is a state,
+   not a type: a red "Revision" pill and a red-tinted surface. Colour never carries a
+   meaning alone: every item also names its type (and revision) in a text pill.
+   Contrast (WCAG 2.2 AA, measured): white on --ml-learn 6.6:1, on --ml-check 5.0:1;
+   pill text on its tint 8.9:1 (learn), 7.5:1 (check), 7.3:1 (revision);
+   --ml-ink-muted 7.2:1 on white, 6.5:1 on --ml-revise-tint. */
+.block_microlearning {
+    --ml-ink-muted: #4d5869;
+    --ml-line: #dde3ea;
+    --ml-learn: #1c5cab;
+    --ml-learn-strong: #104281;
+    --ml-learn-tint: #edf3fb;
+    --ml-learn-line: #c9daf1;
+    --ml-check: #008300;
+    --ml-check-strong: #005c00;
+    --ml-check-tint: #ecf6ec;
+    --ml-check-line: #c3e1c3;
+    --ml-revise: #c23b3a;
+    --ml-revise-strong: #a12b2a;
+    --ml-revise-tint: #fdf1f1;
+    --ml-revise-line: #efc3c2;
+    --ml-focus: #1c5cab;
+    --ml-ease: cubic-bezier(.23, 1, .32, 1);
+}
+.block_microlearning .ml-type-learn {
+    --ml-type: var(--ml-learn);
+    --ml-type-strong: var(--ml-learn-strong);
+}
+.block_microlearning .ml-type-check {
+    --ml-type: var(--ml-check);
+    --ml-type-strong: var(--ml-check-strong);
+}
+
+/* Up next: one card, one primary action. */
+.block_microlearning .ml-main {
+    border: 1px solid var(--ml-line);
+    border-radius: .75rem;
+    padding: .75rem .875rem .875rem;
+    margin-bottom: 1.25rem;
+    background: #fff;
+    box-shadow: 0 1px 2px rgba(16, 24, 40, .05), 0 2px 8px rgba(16, 24, 40, .06);
+}
+.block_microlearning .ml-main-remediation {
+    border-color: var(--ml-revise-line);
+    background: var(--ml-revise-tint);
+}
+.block_microlearning .ml-main-kicker {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: .375rem;
+    margin-bottom: .5rem;
+    font-size: .8125rem;
+    font-weight: 600;
+    line-height: 1.3;
+    color: var(--ml-ink-muted);
+}
+.block_microlearning .ml-main-kicker > span:last-child {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: .25rem;
+}
+.block_microlearning .ml-main-title {
+    gap: .5rem;
+    min-width: 0;
+    font-size: 1.0625rem;
+    font-weight: 600;
+    line-height: 1.35;
+    color: var(--ml-type-strong);
+    text-decoration: none;
+    overflow-wrap: anywhere;
+}
+.block_microlearning .ml-main-title .icon {
+    flex: none;
+    width: 1.5rem;
+    height: 1.5rem;
+    margin: 0;
+}
+.block_microlearning .ml-main-reason {
+    margin-top: .375rem;
+    font-size: .875rem;
+    line-height: 1.5;
+}
+
+/* Type and state pills: a dot in the solid colour, text on a light tint. */
+.block_microlearning .ml-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: .35em;
+    border: 1px solid var(--ml-pill-line);
+    border-radius: 999px;
+    padding: .0625rem .5rem;
+    background: var(--ml-pill-tint);
+    color: var(--ml-pill-text);
+    font-size: .75rem;
+    font-weight: 600;
+    line-height: 1.4;
+    white-space: nowrap;
+}
+.block_microlearning .ml-pill::before {
+    content: "";
+    flex: none;
+    width: .5em;
+    height: .5em;
+    border-radius: 50%;
+    background: var(--ml-pill-dot);
+}
+.block_microlearning .ml-pill-learn {
+    --ml-pill-dot: var(--ml-learn);
+    --ml-pill-text: var(--ml-learn-strong);
+    --ml-pill-tint: var(--ml-learn-tint);
+    --ml-pill-line: var(--ml-learn-line);
+}
+.block_microlearning .ml-pill-check {
+    --ml-pill-dot: var(--ml-check);
+    --ml-pill-text: var(--ml-check-strong);
+    --ml-pill-tint: var(--ml-check-tint);
+    --ml-pill-line: var(--ml-check-line);
+}
+.block_microlearning .ml-pill-revise {
+    --ml-pill-dot: var(--ml-revise);
+    --ml-pill-text: var(--ml-revise-strong);
+    --ml-pill-tint: #fff;
+    --ml-pill-line: var(--ml-revise-line);
+}
+
+/* Start button in the activity's type colour. */
+.block_microlearning .ml-btn-learn,
+.block_microlearning .ml-btn-check {
+    background: var(--ml-type);
+    border-color: var(--ml-type);
+    color: #fff;
+    font-weight: 600;
+    white-space: nowrap;
+    transition: background-color 150ms var(--ml-ease), border-color 150ms var(--ml-ease);
+}
+.block_microlearning .ml-btn-learn:active,
+.block_microlearning .ml-btn-check:active,
+.block_microlearning .ml-btn-learn:focus-visible,
+.block_microlearning .ml-btn-check:focus-visible {
+    background: var(--ml-type-strong);
+    border-color: var(--ml-type-strong);
+    color: #fff;
+}
+@media (hover: hover) {
+    .block_microlearning .ml-btn-learn:hover,
+    .block_microlearning .ml-btn-check:hover {
+        background: var(--ml-type-strong);
+        border-color: var(--ml-type-strong);
+        color: #fff;
+    }
+    .block_microlearning .ml-main-title:hover,
+    .block_microlearning .ml-rest a:hover {
+        text-decoration: underline;
+        text-underline-offset: .2em;
+    }
+}
+@media (prefers-reduced-motion: no-preference) {
+    .block_microlearning .ml-btn-learn,
+    .block_microlearning .ml-btn-check {
+        transition: background-color 150ms var(--ml-ease), border-color 150ms var(--ml-ease),
+            transform 160ms var(--ml-ease);
+    }
+    .block_microlearning .ml-btn-learn:active,
+    .block_microlearning .ml-btn-check:active {
+        transform: scale(.97);
+    }
+}
+
+/* Also recommended: a compact list separated by space and hairlines. */
+.block_microlearning .ml-also {
+    margin-bottom: .25rem;
+    font-size: .8125rem;
+    font-weight: 600;
+    color: var(--ml-ink-muted);
+}
+.block_microlearning .ml-rest li {
+    padding: .75rem 0;
+    border-top: 1px solid var(--ml-line);
+}
+.block_microlearning .ml-rest li:first-child {
+    border-top: 0;
+    padding-top: .375rem;
+}
+.block_microlearning .ml-rest li.ml-rest-remediation {
+    border-top-color: transparent;
+    border-radius: .5rem;
+    padding-inline: .625rem;
+    background: var(--ml-revise-tint);
+}
+.block_microlearning .ml-rest li.ml-rest-remediation + li {
+    border-top-color: transparent;
+}
+.block_microlearning .ml-rest li.ml-rest-remediation + li.ml-rest-remediation {
+    margin-top: .375rem;
+}
+.block_microlearning .ml-rest a {
+    gap: .5rem;
+    min-width: 0;
+    font-size: .9375rem;
+    font-weight: 600;
+    line-height: 1.35;
+    color: var(--ml-type-strong);
+    text-decoration: none;
+    overflow-wrap: anywhere;
+}
+.block_microlearning .ml-rest a .icon {
+    flex: none;
+    margin: .0625rem 0 0;
+}
+.block_microlearning .ml-rest-reason {
+    margin: .25rem 0 .375rem;
+    line-height: 1.45;
+    color: var(--ml-ink-muted);
+}
+.block_microlearning .badge {
+    font-weight: 500;
+    white-space: normal;
+    text-align: start;
+}
+.block_microlearning > .small {
+    font-variant-numeric: tabular-nums;
+}
+
+/* Keyboard focus: a 2px ring with 3:1 against white and every tint above. */
+.block_microlearning a:focus-visible {
+    outline: 2px solid var(--ml-focus);
+    outline-offset: 2px;
+    border-radius: .25rem;
+}
+.block_microlearning .btn:focus-visible {
+    box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--ml-focus);
+}

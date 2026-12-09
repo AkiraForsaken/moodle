@@ -36,6 +36,7 @@
 }
 }}
 {{#heatmap}}
+<div class="ml-heatwrap">
 <table class="ml-heatmap table-reboot">
     <thead><tr><th scope="col"></th>{{#columns}}<th scope="col">{{name}}</th>{{/columns}}</tr></thead>
     <tbody>
@@ -52,6 +53,7 @@
         {{/rows}}
     </tbody>
 </table>
+</div>
 {{/heatmap}}
 <ul class="ml-legend ml-ramp">
     {{#ramplegend}}<li><span class="ml-swatch" style="background: {{color}}"></span>{{label}}</li>{{/ramplegend}}

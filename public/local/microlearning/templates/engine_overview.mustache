@@ -60,7 +60,7 @@
                     {{#courses}}
                         <tr>
                             <td><a href="{{url}}">{{name}}</a> <span class="ml-muted">({{courseid}})</span></td>
-                            <td>{{#served}}<span class="badge bg-success">{{#str}} yes {{/str}}</span>{{/served}}{{^served}}<span class="badge bg-secondary">{{#str}} no {{/str}}</span>{{/served}}</td>
+                            <td>{{#served}}<span class="badge bg-success">{{#str}} yes {{/str}}</span>{{/served}}{{^served}}<span class="badge text-bg-secondary">{{#str}} no {{/str}}</span>{{/served}}</td>
                             <td class="text-end">{{snapshots}}</td>
                             <td>{{lastimport}}</td>
                         </tr>

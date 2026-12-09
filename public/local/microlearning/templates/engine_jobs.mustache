@@ -24,7 +24,7 @@
     <thead><tr>
         <th>{{#str}} engine:jobkind, local_microlearning {{/str}}</th>
         {{#jobs.0.withcourse}}<th>{{#str}} course {{/str}}</th>{{/jobs.0.withcourse}}
-        <th class="text-end">{{#str}} engine:learners, local_microlearning {{/str}}</th>
+        <th class="text-end pe-3">{{#str}} engine:learners, local_microlearning {{/str}}</th>
         <th>{{#str}} engine:jobstate, local_microlearning {{/str}}</th>
         <th>{{#str}} engine:started, local_microlearning {{/str}}</th>
         <th>{{#str}} engine:duration, local_microlearning {{/str}}</th>
@@ -34,8 +34,8 @@
         <tr>
             <td>{{kind}}</td>
             {{#withcourse}}<td>{{courseid}}</td>{{/withcourse}}
-            <td class="text-end">{{learners}}</td>
-            <td><span class="badge bg-{{statecolor}}">{{state}}</span>{{#error}}<div class="small text-danger">{{error}}</div>{{/error}}</td>
+            <td class="text-end pe-3">{{learners}}</td>
+            <td><span class="badge text-bg-{{statecolor}}">{{state}}</span>{{#error}}<div class="small text-danger">{{error}}</div>{{/error}}</td>
             <td>{{started}}</td>
             <td>{{duration}}</td>
         </tr>

@@ -1,171 +1,543 @@
-/* local_microlearning: learner and cohort knowledge pages.
-   Colours are the validated chart palette (classes/output/knowledge_display.php);
-   text uses the theme's own colours. */
+/* local_microlearning: learner profile, group overview and engine pages.
+
+   Chart, level and heatmap colours are the validated palette of
+   classes/output/knowledge_display.php (sent as inline styles); this file holds the
+   surface tokens around them. Every colour that carries a meaning sits next to a text
+   label. Contrast (WCAG 2.2 AA, measured): --ml-ink-muted 7.2:1 on white, 6.7:1 on
+   --ml-surface-sunk, 6.0:1 on --ml-track; white on --ml-accent 6.6:1. */
 .local_microlearning-profile {
-    --ml-surface: #fcfcfb;
-    --ml-track: #ecebe7;
-    --ml-text-muted: #52514e;
+    --ml-ink: #1b2433;
+    --ml-ink-muted: #4d5869;
+    --ml-line: #dde3ea;
+    --ml-line-strong: #b9c2ce;
+    --ml-track: #e6eaf0;
+    --ml-surface-sunk: #f5f7fa;
+    --ml-accent: #1c5cab;
+    --ml-accent-strong: #104281;
+    --ml-accent-tint: #edf3fb;
+    --ml-accent-line: #c9daf1;
     --ml-learner: #2a78d6;
+    --ml-weak: #e34948;
+    --ml-weak-tint: #fdf1f1;
+    --ml-weak-line: #efc3c2;
+    --ml-strong: #1c5cab;
+    --ml-next: #008300;
+    --ml-focus: #1c5cab;
     --ml-gap: 2px;
+    --ml-radius: .75rem;
+    --ml-radius-sm: .5rem;
+    --ml-shadow: 0 1px 2px rgba(16, 24, 40, .05), 0 1px 4px rgba(16, 24, 40, .04);
+    --ml-ease: cubic-bezier(.23, 1, .32, 1);
 }
+
+/* ---------------------------------------------------------------- base ---- */
 .local_microlearning-profile .ml-section { margin: 1.5rem 0; }
-.local_microlearning-profile .ml-help { color: var(--ml-text-muted); margin-bottom: .5rem; }
-.local_microlearning-profile .ml-muted { color: var(--ml-text-muted); }
-.local_microlearning-profile .ml-columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(22rem, 1fr)); gap: 2rem; }
-/* Grid items must be allowed to shrink, or a chart canvas spills into the next column. */
-.local_microlearning-profile .ml-columns > * { min-width: 0; }
-.local_microlearning-profile .ml-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: 1rem; }
-.local_microlearning-profile .ml-tile { border: 1px solid var(--ml-track); border-radius: .5rem; padding: .75rem 1rem; }
-.local_microlearning-profile .ml-tile-label { color: var(--ml-text-muted); font-size: .875rem; }
-.local_microlearning-profile .ml-tile-value { font-size: 1.75rem; font-weight: 600; line-height: 1.2; }
-.local_microlearning-profile .ml-tile-detail { color: var(--ml-text-muted); font-size: .8rem; }
+.local_microlearning-profile .ml-help {
+    max-width: 75ch;
+    margin-bottom: .75rem;
+    font-size: .9375rem;
+    line-height: 1.5;
+    color: var(--ml-ink-muted);
+}
+.local_microlearning-profile .ml-muted { color: var(--ml-ink-muted); }
+.local_microlearning-profile .ml-pending { font-style: italic; }
+.local_microlearning-profile .ml-subhead { margin-top: 1.5rem; font-size: 1rem; font-weight: 600; }
+.local_microlearning-profile .ml-unitname { margin: .75rem 0 .25rem; font-size: 1rem; font-weight: 600; }
+.local_microlearning-profile .chart-area { margin-top: .5rem; }
+/* Core sizes .chart-image by the window (vw); here a chart fills its own card. */
+.local_microlearning-profile .chart-area .chart-image { width: 100%; height: 18rem; }
+.local_microlearning-profile .table td,
+.local_microlearning-profile .generaltable td { font-variant-numeric: tabular-nums; }
 
-/* Segmented bar: 2px surface gaps between blocks, rounded ends. */
-.local_microlearning-profile .ml-segbar { display: flex; gap: var(--ml-gap); height: 2.25rem; }
-.local_microlearning-profile .ml-seg { display: flex; align-items: center; justify-content: center;
-    font-weight: 600; font-size: .875rem; min-width: 3px; }
-.local_microlearning-profile .ml-seg:first-child { border-radius: 4px 0 0 4px; }
-.local_microlearning-profile .ml-seg:last-child { border-radius: 0 4px 4px 0; }
-.local_microlearning-profile .ml-level-not_assessed { box-shadow: inset 0 0 0 1px #c9c8c2; }
-.local_microlearning-profile .ml-legend { list-style: none; padding: 0; margin: .5rem 0 0; display: flex; flex-wrap: wrap; gap: .25rem 1.25rem; }
-.local_microlearning-profile .ml-legend li { display: flex; align-items: center; gap: .4rem; font-size: .875rem; }
-.local_microlearning-profile .ml-swatch { display: inline-block; width: .8rem; height: .8rem; border-radius: 2px; flex: none; }
-
-/* Heatmap: every cell prints its value; empty cells are hatched. */
-.local_microlearning-profile .ml-heatmap { border-collapse: separate; border-spacing: var(--ml-gap); width: 100%; }
-.local_microlearning-profile .ml-heatmap th { border: 0; background: none; font-weight: 500; font-size: .8rem; color: var(--ml-text-muted); text-align: left; padding: 0 .4rem; }
-.local_microlearning-profile .ml-heatmap thead th { text-align: center; }
-.local_microlearning-profile .ml-heatmap td { text-align: center; padding: .3rem .2rem; border-radius: 4px; min-width: 4.5rem; }
-.local_microlearning-profile .ml-heat-value { display: block; font-weight: 600; }
-.local_microlearning-profile .ml-heat-detail { display: block; font-size: .7rem; opacity: .9; }
-.local_microlearning-profile .ml-heat-empty {
-    background: repeating-linear-gradient(45deg, #f3f2ef, #f3f2ef 4px, #e6e5e0 4px, #e6e5e0 6px);
-    color: var(--ml-text-muted);
+/* --------------------------------------------------------------- cards ---- */
+.local_microlearning-profile .ml-card {
+    border: 1px solid var(--ml-line);
+    border-radius: var(--ml-radius);
+    box-shadow: var(--ml-shadow);
+}
+.local_microlearning-profile .ml-card .card-body { padding: 1.25rem; }
+.local_microlearning-profile .ml-card-title,
+.local_microlearning-engine .ml-card h3 {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: .5rem;
+    margin-bottom: .375rem;
+    font-size: 1.0625rem;
+    font-weight: 600;
+    line-height: 1.3;
+    text-wrap: balance;
+}
+/* A card's theme is a dot before its title, not a stripe along its edge. */
+.local_microlearning-profile .ml-accent-weak { --ml-card-dot: var(--ml-weak); }
+.local_microlearning-profile .ml-accent-strong { --ml-card-dot: var(--ml-strong); }
+.local_microlearning-profile .ml-accent-next { --ml-card-dot: var(--ml-next); }
+.local_microlearning-profile [class*="ml-accent-"] .ml-card-title::before {
+    content: "";
+    flex: none;
+    width: .625rem;
+    height: .625rem;
+    border-radius: 50%;
+    background: var(--ml-card-dot);
 }
 
-/* Meter list: name, level, one-hue bar, figure. */
-.local_microlearning-profile .ml-meters { list-style: none; padding: 0; margin: 0; }
-.local_microlearning-profile .ml-meter { padding: .5rem 0; border-bottom: 1px solid var(--ml-track); }
-.local_microlearning-profile .ml-meter-name { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; }
-.local_microlearning-profile .ml-levelname { margin-left: auto; font-size: .8rem; font-weight: 600; }
-.local_microlearning-profile .ml-meter-row { display: flex; align-items: center; gap: .75rem; margin-top: .25rem; }
-.local_microlearning-profile .ml-meter-track { flex: 1; height: .6rem; background: var(--ml-track); border-radius: 4px; overflow: hidden; }
-.local_microlearning-profile .ml-meter-fill { height: 100%; background: var(--ml-learner); border-radius: 0 4px 4px 0; }
-.local_microlearning-profile .ml-meter-figure { min-width: 9rem; font-size: .875rem; text-align: right; }
-.local_microlearning-profile .ml-unittabs { display: flex; flex-wrap: wrap; gap: .25rem; margin-bottom: .5rem; }
-.local_microlearning-profile .ml-unittabs a { padding: .2rem .65rem; border: 1px solid var(--ml-track); border-radius: 4px; text-decoration: none; }
-.local_microlearning-profile .ml-unittabs a.active { background: var(--ml-learner); border-color: var(--ml-learner); color: #fff; }
-.local_microlearning-profile .ml-strengths { list-style: none; padding: 0; }
-.local_microlearning-profile .ml-strengths li { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; padding: .3rem 0; }
-.local_microlearning-profile .ml-recs li { margin-bottom: .6rem; }
-.local_microlearning-profile .ml-pending { font-style: italic; }
-.local_microlearning-profile .chart-area { margin-top: .5rem; }
+/* --------------------------------------------- tiles (group, engine) ---- */
+.local_microlearning-profile .ml-tiles {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+    gap: 1rem;
+}
+.local_microlearning-profile .ml-tile {
+    min-width: 0;
+    border: 1px solid var(--ml-line);
+    border-radius: var(--ml-radius);
+    padding: .875rem 1rem;
+    background: #fff;
+    box-shadow: var(--ml-shadow);
+}
+.local_microlearning-profile .ml-tile-label {
+    display: flex;
+    align-items: center;
+    gap: .4rem;
+    font-size: .875rem;
+    font-weight: 500;
+    color: var(--ml-ink-muted);
+}
+.local_microlearning-profile .ml-tile-label::before {
+    content: "";
+    flex: none;
+    width: .5rem;
+    height: .5rem;
+    border-radius: 50%;
+    background: var(--ml-tile-accent, var(--ml-line-strong));
+}
+.local_microlearning-profile .ml-tile-value {
+    margin-top: .25rem;
+    font-size: 1.75rem;
+    font-weight: 600;
+    line-height: 1.2;
+    letter-spacing: -.01em;
+    font-variant-numeric: tabular-nums;
+    color: var(--ml-ink);
+    overflow-wrap: anywhere;
+}
+.local_microlearning-profile .ml-tile-detail { font-size: .8125rem; color: var(--ml-ink-muted); }
+
+/* ----------------------------------------------- level bar and legend ---- */
+.local_microlearning-profile .ml-segbar { display: flex; gap: var(--ml-gap); height: 2.25rem; }
+.local_microlearning-profile .ml-seg {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 3px;
+    font-size: .875rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+.local_microlearning-profile .ml-seg:first-child { border-radius: .375rem 0 0 .375rem; }
+.local_microlearning-profile .ml-seg:last-child { border-radius: 0 .375rem .375rem 0; }
+/* White on the weak red measures 3.9:1, under AA for this size; dark text measures 5.0:1.
+   The colour comes from PHP as an inline style, hence the override. */
+.local_microlearning-profile .ml-seg.ml-level-weak {
+    color: #0b0b0b !important; /* stylelint-disable-line declaration-no-important */
+}
+.local_microlearning-profile .ml-legend {
+    list-style: none;
+    display: flex;
+    flex-wrap: wrap;
+    gap: .25rem 1.25rem;
+    margin: .625rem 0 0;
+    padding: 0;
+}
+.local_microlearning-profile .ml-legend li {
+    display: flex;
+    align-items: center;
+    gap: .4rem;
+    font-size: .875rem;
+    font-variant-numeric: tabular-nums;
+}
+.local_microlearning-profile .ml-swatch {
+    display: inline-block;
+    flex: none;
+    width: .75rem;
+    height: .75rem;
+    border-radius: 3px;
+}
+.local_microlearning-profile .ml-swatch-strong { background: var(--ml-strong); }
+/* The pale "not assessed" swatch gets an outline so it shows on white. */
+.local_microlearning-profile .ml-level-not_assessed { box-shadow: inset 0 0 0 1px var(--ml-line-strong); }
+.local_microlearning-profile .ml-levelguide {
+    list-style: none;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+    gap: .375rem 1.25rem;
+    margin: 0;
+    padding: 0;
+    font-size: .875rem;
+    line-height: 1.45;
+}
+.local_microlearning-profile .ml-levelguide li { display: flex; align-items: baseline; flex-wrap: wrap; gap: .4rem; }
+
+/* ------------------------------------------------------------- heatmap ---- */
+/* Every cell prints its value; empty cells are hatched. */
+/* Headers never break mid-word; on a narrow screen the table scrolls sideways instead. */
+.local_microlearning-profile .ml-heatwrap { overflow-x: auto; }
+.local_microlearning-profile .ml-heatmap {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: var(--ml-gap);
+    font-variant-numeric: tabular-nums;
+}
+.local_microlearning-profile table.ml-heatmap th,
+.local_microlearning-profile table.ml-heatmap td { border: 0; }
+.local_microlearning-profile .ml-heatmap th {
+    padding: 0 .5rem 0 0;
+    background: none;
+    font-size: .8125rem;
+    font-weight: 500;
+    color: var(--ml-ink-muted);
+    text-align: start;
+}
+/* Row names wrap within a third of the table, so the values keep the room. */
+.local_microlearning-profile .ml-heatmap tbody th { width: 30%; line-height: 1.35; overflow-wrap: break-word; }
+.local_microlearning-profile .ml-heatmap thead th { padding: 0 .25rem .25rem; text-align: center; vertical-align: bottom; white-space: nowrap; }
+.local_microlearning-profile .ml-heatmap td {
+    min-width: 4.5rem;
+    padding: .375rem .25rem;
+    border-radius: .3125rem;
+    text-align: center;
+}
+.local_microlearning-profile .ml-heat-value { display: block; font-weight: 600; }
+.local_microlearning-profile .ml-heat-detail { display: block; font-size: .75rem; opacity: .9; }
+.local_microlearning-profile .ml-heat-empty {
+    background: repeating-linear-gradient(45deg, #f3f5f8, #f3f5f8 4px, #e3e8ee 4px, #e3e8ee 6px);
+    color: var(--ml-ink-muted);
+}
+
+/* ---------------------------------------------------------- meter list ---- */
+/* Name, level, one-hue bar, figure. */
+.local_microlearning-profile .ml-meters { list-style: none; margin: 0; padding: 0; }
+.local_microlearning-profile .ml-meter { padding: .625rem 0; border-bottom: 1px solid var(--ml-line); }
+.local_microlearning-profile .ml-meter:last-child { border-bottom: 0; }
+.local_microlearning-profile .ml-meter-name {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .25rem .5rem;
+    min-width: 0;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+}
+.local_microlearning-profile .ml-levelname { margin-left: auto; font-size: .8125rem; font-weight: 600; white-space: nowrap; }
+.local_microlearning-profile .ml-meter-row { display: flex; align-items: center; gap: .75rem; margin-top: .375rem; }
+.local_microlearning-profile .ml-meter-track {
+    flex: 1;
+    height: .5rem;
+    overflow: hidden;
+    border-radius: 999px;
+    background: var(--ml-track);
+}
+.local_microlearning-profile .ml-meter-fill { height: 100%; border-radius: 999px; background: var(--ml-learner); }
+.local_microlearning-profile .ml-fill-weak { background: var(--ml-weak); }
+.local_microlearning-profile .ml-meter-figure {
+    min-width: 9rem;
+    font-size: .875rem;
+    font-variant-numeric: tabular-nums;
+    text-align: end;
+}
+.local_microlearning-profile .ml-meter-links { display: flex; flex-wrap: wrap; gap: .25rem 1rem; margin-top: .25rem; }
+
+/* ----------------------------------------------------------- unit tabs ---- */
+.local_microlearning-profile .ml-unittabs { display: flex; flex-wrap: wrap; gap: .375rem; margin: .5rem 0; }
+.local_microlearning-profile .ml-unittabs a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2rem;
+    padding: .25rem .75rem;
+    border: 1px solid var(--ml-line-strong);
+    border-radius: 999px;
+    font-size: .875rem;
+    font-weight: 500;
+    color: var(--ml-accent-strong);
+    text-decoration: none;
+    font-variant-numeric: tabular-nums;
+    transition: background-color 150ms var(--ml-ease), border-color 150ms var(--ml-ease), color 150ms var(--ml-ease);
+}
+.local_microlearning-profile .ml-unittabs a.active {
+    border-color: var(--ml-accent);
+    background: var(--ml-accent);
+    color: #fff;
+}
+@media (hover: hover) {
+    .local_microlearning-profile .ml-unittabs a:not(.active):hover {
+        border-color: var(--ml-accent-line);
+        background: var(--ml-accent-tint);
+    }
+}
+
+/* -------------------------------------------------- strengths, recs ---- */
+.local_microlearning-profile .ml-strengths { list-style: none; margin: 0; padding: 0; }
+.local_microlearning-profile .ml-strengths li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .25rem .5rem;
+    padding: .375rem 0;
+    overflow-wrap: anywhere;
+}
+.local_microlearning-profile .ml-recs { list-style: none; display: grid; gap: .625rem; margin: 0; padding: 0; }
+.local_microlearning-profile .ml-recs li {
+    padding: .75rem .875rem;
+    border: 1px solid var(--ml-line);
+    border-radius: .625rem;
+    background: #fff;
+}
+.local_microlearning-profile .ml-rec-main { border-color: var(--ml-accent-line); background: var(--ml-accent-tint); }
+.local_microlearning-profile .ml-recs .ml-rec-remediation { border-color: var(--ml-weak-line); background: var(--ml-weak-tint); }
+.local_microlearning-profile .ml-rec-kicker {
+    margin-bottom: .25rem;
+    font-size: .8125rem;
+    font-weight: 600;
+    color: var(--ml-accent-strong);
+}
+.local_microlearning-profile .ml-rec-link {
+    display: inline-flex;
+    align-items: flex-start;
+    gap: .5rem;
+    font-weight: 600;
+    line-height: 1.35;
+    text-decoration: none;
+    overflow-wrap: anywhere;
+}
+.local_microlearning-profile .ml-rec-link .icon { flex: none; margin: .0625rem 0 0; }
+.local_microlearning-profile .ml-rec-main .ml-rec-link { font-size: 1.0625rem; }
+.local_microlearning-profile .ml-rec-reason { margin: .25rem 0 .375rem; font-size: .875rem; line-height: 1.5; }
+@media (hover: hover) {
+    .local_microlearning-profile .ml-rec-link:hover { text-decoration: underline; text-underline-offset: .2em; }
+}
+
+/* ---------------------------------------------------------------- hero ---- */
+/* A quiet tinted band behind the picture; name, level chips, progress, stats. */
+.local_microlearning-profile .ml-hero {
+    overflow: hidden;
+    border: 1px solid var(--ml-line);
+    border-radius: var(--ml-radius);
+    box-shadow: var(--ml-shadow);
+}
+.local_microlearning-profile .ml-hero-band {
+    height: 4.5rem;
+    border-bottom: 1px solid var(--ml-accent-line);
+    background: var(--ml-accent-tint);
+}
+.local_microlearning-profile .ml-hero-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 1rem 1.5rem;
+    margin-top: -3.25rem;
+}
+.local_microlearning-profile .ml-hero-avatar img {
+    width: 100px;
+    height: 100px;
+    border: 4px solid #fff;
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 1px 3px rgba(16, 24, 40, .16);
+}
+.local_microlearning-profile .ml-hero-title { flex: 1 1 16rem; min-width: 0; }
+.local_microlearning-profile .ml-hero-title h3 {
+    font-size: 1.5rem;
+    font-weight: 600;
+    line-height: 1.25;
+    letter-spacing: -.01em;
+    overflow-wrap: anywhere;
+}
+.local_microlearning-profile .ml-chips { list-style: none; display: flex; flex-wrap: wrap; gap: .375rem; margin: .625rem 0 0; padding: 0; }
+.local_microlearning-profile .ml-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: .375rem;
+    padding: .1875rem .625rem;
+    border: 1px solid var(--ml-line);
+    border-radius: 999px;
+    background: #fff;
+    color: var(--ml-ink);
+    font-size: .8125rem;
+    line-height: 1.3;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+.local_microlearning-profile .ml-chip .ml-swatch { width: .625rem; height: .625rem; border-radius: 50%; }
+.local_microlearning-profile .ml-ring {
+    --ml-deg: 0deg;
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 7.5rem;
+    height: 7.5rem;
+    border-radius: 50%;
+    background: conic-gradient(var(--ml-accent) var(--ml-deg), var(--ml-track) 0);
+}
+.local_microlearning-profile .ml-ring-inner {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    width: 6rem;
+    height: 6rem;
+    border-radius: 50%;
+    background: #fff;
+    text-align: center;
+}
+.local_microlearning-profile .ml-ring-value {
+    font-size: 1.5rem;
+    font-weight: 700;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+    color: var(--ml-ink);
+}
+.local_microlearning-profile .ml-ring-label { padding: .125rem .5rem 0; font-size: .75rem; line-height: 1.2; color: var(--ml-ink-muted); }
+.local_microlearning-profile .ml-stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+    gap: .75rem;
+    margin-top: 1.25rem;
+}
+.local_microlearning-profile .ml-stat {
+    display: flex;
+    align-items: flex-start;
+    gap: .625rem;
+    min-width: 0;
+    padding: .625rem .75rem;
+    border-radius: var(--ml-radius-sm);
+    background: var(--ml-surface-sunk);
+}
+.local_microlearning-profile .ml-stat-icon .icon { margin: .125rem 0 0; font-size: 1.1rem; color: var(--ml-accent); }
+.local_microlearning-profile .ml-stat-value {
+    font-size: 1.25rem;
+    font-weight: 600;
+    line-height: 1.2;
+    font-variant-numeric: tabular-nums;
+    color: var(--ml-ink);
+}
+.local_microlearning-profile .ml-stat-label { font-size: .8125rem; color: var(--ml-ink-muted); }
+.local_microlearning-profile .ml-stat-detail { font-size: .75rem; color: var(--ml-ink-muted); font-variant-numeric: tabular-nums; }
+
+/* -------------------------------------------------------- reading guide ---- */
+.local_microlearning-profile .ml-guide {
+    border: 1px solid var(--ml-accent-line);
+    border-radius: var(--ml-radius);
+    background: var(--ml-accent-tint);
+}
+.local_microlearning-profile .ml-guide summary,
+.local_microlearning-profile details.ml-section > summary { cursor: pointer; }
+.local_microlearning-profile .ml-guide ol { max-width: 75ch; line-height: 1.5; }
+
+/* -------------------------------------------------------------- journey ---- */
+/* One row per unit: number, name, bar of tried vs ahead, figure. */
+.local_microlearning-profile .ml-journey { list-style: none; margin: 0; padding: 0; }
+.local_microlearning-profile .ml-journey li {
+    display: grid;
+    grid-template-columns: minmax(10rem, 18rem) minmax(0, 1fr) 9rem;
+    align-items: center;
+    gap: .375rem 1rem;
+    padding: .5rem 0;
+    border-bottom: 1px solid var(--ml-line);
+}
+.local_microlearning-profile .ml-journey li:last-child { border-bottom: 0; }
+.local_microlearning-profile .ml-journey-name {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    min-width: 0;
+    font-weight: 600;
+    line-height: 1.3;
+    overflow-wrap: anywhere;
+}
+.local_microlearning-profile .ml-journey-num {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 1.625rem;
+    height: 1.625rem;
+    border-radius: 50%;
+    background: var(--ml-accent);
+    color: #fff;
+    font-size: .8125rem;
+    font-variant-numeric: tabular-nums;
+}
+.local_microlearning-profile .ml-journey-ahead .ml-journey-num {
+    box-shadow: inset 0 0 0 1px var(--ml-line-strong);
+    background: var(--ml-surface-sunk);
+    color: var(--ml-ink-muted);
+}
+.local_microlearning-profile .ml-journey-ahead .ml-journey-name { font-weight: 500; color: var(--ml-ink-muted); }
+.local_microlearning-profile .ml-journey-done { color: var(--ml-next); }
+.local_microlearning-profile .ml-journey-bar {
+    display: flex;
+    gap: var(--ml-gap);
+    height: .75rem;
+    overflow: hidden;
+    border-radius: 999px;
+    background: var(--ml-track);
+}
+.local_microlearning-profile .ml-journey-bar span { min-width: 3px; }
+.local_microlearning-profile .ml-journey-figure {
+    font-size: .875rem;
+    font-variant-numeric: tabular-nums;
+    text-align: end;
+    color: var(--ml-ink-muted);
+}
+
+/* ------------------------------------------- group page: filters, table ---- */
+.local_microlearning-profile .ml-pills .nav-link,
+.ml-filterbar .ml-pills .nav-link { padding: .3rem .8rem; border-radius: 999px; }
+.ml-filterbar .ml-pills { margin: 0; }
+.local_microlearning-profile .ml-learnertable td { vertical-align: middle; }
+.local_microlearning-profile .ml-learnercell { white-space: nowrap; }
+.local_microlearning-profile .ml-learnercell img { margin-right: .375rem; border-radius: 50%; }
+.local_microlearning-profile .ml-minibar-cell { min-width: 10rem; }
+.local_microlearning-profile .ml-minibar { display: flex; gap: var(--ml-gap); height: .625rem; }
+.local_microlearning-profile .ml-minibar span { min-width: 2px; }
+.local_microlearning-profile .ml-minibar span:first-child { border-radius: 999px 0 0 999px; }
+.local_microlearning-profile .ml-minibar span:last-child { border-radius: 0 999px 999px 0; }
+.local_microlearning-profile .ml-minibar span:only-child { border-radius: 999px; }
+.local_microlearning-profile .ml-dot {
+    display: inline-block;
+    width: .5rem;
+    height: .5rem;
+    margin-right: .25rem;
+    border-radius: 50%;
+}
+.local_microlearning-profile .ml-dot-weak { background: var(--ml-weak); }
+.local_microlearning-profile .ml-dot-strong { background: var(--ml-strong); }
+.local_microlearning-profile table.ml-learnertable td.ml-cellmeter-cell { min-width: 9rem; }
+.local_microlearning-profile .ml-cellmeter { display: flex; align-items: center; gap: .5rem; }
+.local_microlearning-profile .ml-cellmeter span { white-space: nowrap; }
+.local_microlearning-profile .ml-cellmeter .ml-meter-track { flex: 1; min-width: 4rem; }
+
+/* -------------------------------------------------------- engine pages ---- */
+.local_microlearning-engine .ml-card .table { margin-bottom: 0; }
+.local_microlearning-engine .ml-card .table th { font-weight: 600; }
+
+/* ------------------------------------------------------ keyboard focus ---- */
+/* A 2px ring, 3:1 against white and every tint used here. */
+.local_microlearning-profile a:focus-visible,
+.local_microlearning-profile summary:focus-visible,
+.ml-filterbar a:focus-visible {
+    outline: 2px solid var(--ml-focus);
+    outline-offset: 2px;
+    border-radius: .25rem;
+}
+.local_microlearning-profile .ml-unittabs a:focus-visible { border-radius: 999px; }
+
+/* ---------------------------------------------------------- narrow view ---- */
+@media (max-width: 48rem) {
+    .local_microlearning-profile .ml-journey li { grid-template-columns: minmax(0, 1fr); }
+    .local_microlearning-profile .ml-journey-figure { text-align: start; }
+}
 @media (max-width: 36rem) {
     .local_microlearning-profile .ml-meter-figure { min-width: 0; }
     .local_microlearning-profile .ml-heatmap td { min-width: 0; }
-}
-.local_microlearning-profile .ml-learnertable td { vertical-align: middle; }
-
-.local_microlearning-profile .ml-cellmeter .ml-meter-track { flex: 1; min-width: 4rem; }
-.local_microlearning-profile .ml-subhead { margin-top: 1.5rem; }
-.local_microlearning-profile .ml-heatmap td { border: 0; }
-.local_microlearning-profile .ml-meter-links { display: flex; flex-wrap: wrap; gap: .25rem .9rem; }
-/* Core sizes .chart-image by the window (vw); here a chart fills its own column. */
-.local_microlearning-profile .chart-area .chart-image { width: 100%; height: 22rem; }
-.local_microlearning-profile table.ml-heatmap th,
-.local_microlearning-profile table.ml-heatmap td { border: 0; }
-.local_microlearning-profile table.ml-learnertable td.ml-cellmeter-cell { min-width: 9rem; }
-.local_microlearning-profile .ml-cellmeter { display: flex; align-items: center; gap: .5rem; }
-
-/* 0.4.0: dashboard layout (cards on Bootstrap's 12-column grid, after the
-   local_learning_analytics course dashboard), hero card, colour accents. */
-.local_microlearning-profile .ml-card { border: 1px solid var(--ml-track); border-radius: .75rem;
-    box-shadow: 0 1px 2px rgba(11, 11, 11, .06); }
-.local_microlearning-profile .ml-card-title { font-size: 1.1rem; font-weight: 600; margin-bottom: .25rem; }
-.local_microlearning-profile .ml-accent-weak { border-top: 4px solid #e34948; }
-.local_microlearning-profile .ml-accent-strong { border-top: 4px solid #1c5cab; }
-.local_microlearning-profile .ml-accent-next { border-top: 4px solid #1baf7a; }
-.local_microlearning-profile .ml-fill-weak { background: #e34948; }
-
-/* Hero: band, avatar, name, level chips, progress ring, stats. */
-.local_microlearning-profile .ml-hero { border: 0; border-radius: .75rem; overflow: hidden;
-    box-shadow: 0 2px 8px rgba(11, 11, 11, .08); }
-.local_microlearning-profile .ml-hero-band { height: 4.5rem;
-    background: linear-gradient(110deg, #104281 0%, #2a78d6 55%, #1baf7a 100%); }
-.local_microlearning-profile .ml-hero-head { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 1rem 1.5rem;
-    margin-top: -3.25rem; }
-.local_microlearning-profile .ml-hero-avatar img { width: 100px; height: 100px; border-radius: 50%;
-    border: 4px solid #fff; box-shadow: 0 1px 4px rgba(11, 11, 11, .2); background: #fff; }
-.local_microlearning-profile .ml-hero-title { flex: 1 1 16rem; min-width: 0; }
-.local_microlearning-profile .ml-chips { list-style: none; padding: 0; margin: .5rem 0 0; display: flex; flex-wrap: wrap; gap: .35rem; }
-.local_microlearning-profile .ml-chip { border-radius: 999px; padding: .15rem .65rem; font-size: .8rem; }
-.local_microlearning-profile .ml-chip.ml-level-not_assessed,
-.local_microlearning-profile .ml-chip[style*="#e6e5e0"] { box-shadow: inset 0 0 0 1px #c9c8c2; }
-.local_microlearning-profile .ml-ring { --ml-deg: 0deg; width: 7.5rem; height: 7.5rem; border-radius: 50%; flex: none;
-    background: conic-gradient(#1baf7a var(--ml-deg), var(--ml-track) 0); display: grid; place-items: center; }
-.local_microlearning-profile .ml-ring-inner { width: 5.9rem; height: 5.9rem; border-radius: 50%; background: #fff;
-    display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
-.local_microlearning-profile .ml-ring-value { font-size: 1.5rem; font-weight: 700; line-height: 1; }
-.local_microlearning-profile .ml-ring-label { font-size: .7rem; color: var(--ml-text-muted); padding: 0 .4rem; }
-.local_microlearning-profile .ml-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
-    gap: .75rem; margin-top: 1.25rem; }
-.local_microlearning-profile .ml-stat { display: flex; gap: .6rem; align-items: flex-start; padding: .6rem .75rem;
-    border-radius: .5rem; background: #f4f7fc; }
-.local_microlearning-profile .ml-stat-icon .icon { color: #2a78d6; font-size: 1.1rem; margin: .15rem 0 0; }
-.local_microlearning-profile .ml-stat-value { font-size: 1.25rem; font-weight: 600; line-height: 1.2; }
-.local_microlearning-profile .ml-stat-label { font-size: .8rem; color: var(--ml-text-muted); }
-.local_microlearning-profile .ml-stat-detail { font-size: .75rem; color: var(--ml-text-muted); }
-
-/* Coloured tiles on the group page. */
-.local_microlearning-profile .ml-tile { border-left: 5px solid var(--ml-tile-accent, var(--ml-track));
-    box-shadow: 0 1px 2px rgba(11, 11, 11, .06); }
-
-/* Recommendations: the first one is the main one. */
-.local_microlearning-profile .ml-recs { list-style: none; padding: 0; margin: 0; }
-.local_microlearning-profile .ml-recs li { padding: .5rem .65rem; border-radius: .5rem; border: 1px solid var(--ml-track); }
-.local_microlearning-profile .ml-rec-link { font-weight: 600; display: inline-flex; gap: .4rem; align-items: center; }
-.local_microlearning-profile .ml-rec-reason { font-size: .875rem; margin: .2rem 0; }
-.local_microlearning-profile .ml-rec-remediation { border-left: 4px solid #e34948; }
-.local_microlearning-profile .ml-rec-main { background: #eef5fd; border: 2px solid #2a78d6; }
-.local_microlearning-profile .ml-rec-main.ml-rec-remediation { background: #fdf0f0; border-color: #e34948; border-left-width: 2px; }
-.local_microlearning-profile .ml-rec-kicker { font-size: .7rem; font-weight: 700; letter-spacing: .06em;
-    text-transform: uppercase; color: #104281; }
-.local_microlearning-profile .ml-rec-main .ml-rec-link { font-size: 1.05rem; }
-
-/* Group page: filter bar, list form, per-learner level bar. */
-.local_microlearning-profile .ml-pills .nav-link { padding: .3rem .8rem; }
-.ml-filterbar .ml-pills { margin: 0; }
-.local_microlearning-profile .ml-learnercell { white-space: nowrap; }
-.local_microlearning-profile .ml-learnercell img { border-radius: 50%; margin-right: .35rem; }
-.local_microlearning-profile .ml-minibar-cell { min-width: 10rem; }
-.local_microlearning-profile .ml-minibar { display: flex; gap: 2px; height: .7rem; }
-.local_microlearning-profile .ml-minibar span { min-width: 2px; }
-.local_microlearning-profile .ml-minibar span:first-child { border-radius: 4px 0 0 4px; }
-.local_microlearning-profile .ml-minibar span:last-child { border-radius: 0 4px 4px 0; }
-.local_microlearning-profile .ml-dot { display: inline-block; width: .55rem; height: .55rem; border-radius: 50%; margin-right: .2rem; }
-.local_microlearning-profile .chart-area .chart-image { height: 18rem; }
-
-/* 0.4.0 (2026-11-22, later): reading guide, level legend with meanings, journey bars (tried vs ahead). */
-.local_microlearning-profile .ml-guide { border: 1px solid #c8dcf5; background: #f4f8fe; border-radius: .75rem; }
-.local_microlearning-profile .ml-guide summary { cursor: pointer; }
-.local_microlearning-profile .ml-levelguide { list-style: none; padding: 0; margin: 0; display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: .3rem 1.25rem; font-size: .875rem; }
-.local_microlearning-profile .ml-levelguide li { display: flex; align-items: baseline; gap: .4rem; flex-wrap: wrap; }
-.local_microlearning-profile .ml-swatch.ml-level-not_assessed { box-shadow: inset 0 0 0 1px #c9c8c2; }
-.local_microlearning-profile .ml-journey { list-style: none; padding: 0; margin: 0; }
-.local_microlearning-profile .ml-journey li { display: grid; grid-template-columns: minmax(10rem, 18rem) 1fr 9rem;
-    align-items: center; gap: .4rem 1rem; padding: .4rem 0; border-bottom: 1px solid var(--ml-track); }
-.local_microlearning-profile .ml-journey-name { font-weight: 600; display: flex; align-items: center; gap: .5rem; min-width: 0; }
-.local_microlearning-profile .ml-journey-num { flex: none; width: 1.6rem; height: 1.6rem; border-radius: 50%; display: grid;
-    place-items: center; background: #2a78d6; color: #fff; font-size: .8rem; }
-.local_microlearning-profile .ml-journey-ahead .ml-journey-num { background: #a8a7a1; }
-.local_microlearning-profile .ml-journey-ahead .ml-journey-name { color: var(--ml-text-muted); font-weight: 500; }
-.local_microlearning-profile .ml-journey-done { color: #008300; }
-.local_microlearning-profile .ml-journey-bar { display: flex; gap: 2px; height: .9rem; background: var(--ml-track);
-    border-radius: 4px; overflow: hidden; }
-.local_microlearning-profile .ml-journey-bar span { min-width: 3px; }
-.local_microlearning-profile .ml-journey-figure { font-size: .85rem; color: var(--ml-text-muted); text-align: right; }
-@media (max-width: 48rem) {
-    .local_microlearning-profile .ml-journey li { grid-template-columns: 1fr; }
-    .local_microlearning-profile .ml-journey-figure { text-align: left; }
+    .local_microlearning-profile .ml-card .card-body { padding: 1rem; }
 }

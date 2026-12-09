@@ -66,7 +66,7 @@
             <section class="card ml-card h-100"><div class="card-body">
                 <h3 class="h5">{{#str}} engine:populationtitle, local_microlearning, {{name}} {{/str}}
                     {{#ready}}<span class="badge bg-success">{{#str}} engine:ready, local_microlearning {{/str}}</span>{{/ready}}
-                    {{^ready}}<span class="badge bg-secondary">{{#str}} engine:notreadyshort, local_microlearning {{/str}}</span>{{/ready}}
+                    {{^ready}}<span class="badge text-bg-secondary">{{#str}} engine:notreadyshort, local_microlearning {{/str}}</span>{{/ready}}
                 </h3>
                 <p><strong>{{#str}} engine:incharge, local_microlearning {{/str}}</strong> {{estimator}}<br>
                     <span class="ml-muted">{{phasetext}}</span></p>
@@ -105,7 +105,7 @@
                         {{^margin}}<tr><th>{{#str}} engine:gaterule, local_microlearning {{/str}}</th><td>{{#str}} engine:gateruletext, local_microlearning {{/str}}</td></tr>{{/margin}}
                         <tr><th>{{#str}} engine:outcome, local_microlearning {{/str}}</th><td>
                             {{#promoted}}<span class="badge bg-success">{{#str}} engine:promoted, local_microlearning, {{deepname}} {{/str}}</span>{{/promoted}}
-                            {{^promoted}}<span class="badge bg-secondary">{{#str}} engine:bktkept, local_microlearning {{/str}}</span>{{/promoted}}
+                            {{^promoted}}<span class="badge text-bg-secondary">{{#str}} engine:bktkept, local_microlearning {{/str}}</span>{{/promoted}}
                         </td></tr>
                     </tbody>
                 </table>

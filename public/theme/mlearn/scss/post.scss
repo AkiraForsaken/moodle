@@ -5,7 +5,7 @@
 .navbar.fixed-top {
     background-color: $mlearn-navbar-bg !important; // stylelint-disable-line declaration-no-important
     border-bottom: 0;
-    box-shadow: 0 2px 6px rgba(0, 0, 0, .18);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, .12), 0 2px 8px rgba(0, 0, 0, .10);
     --bs-navbar-color: #{rgba($mlearn-navbar-text, .88)};
     --bs-navbar-hover-color: #{$mlearn-navbar-text};
     --bs-navbar-active-color: #{$mlearn-navbar-text};
@@ -27,6 +27,11 @@
             color: $mlearn-navbar-text;
             border-bottom-color: $mlearn-navbar-text;
             font-weight: $font-weight-bold;
+        }
+        &:focus-visible {
+            outline: 2px solid $mlearn-navbar-text;
+            outline-offset: -4px;
+            box-shadow: none;
         }
     }
     .navbar-toggler,
@@ -73,9 +78,7 @@
     margin: 0 -3rem 2rem;
     color: $white;
     background-color: $mlearn-navbar-bg;
-    background-image:
-        radial-gradient(circle at 88% 15%, rgba($white, .14) 0, rgba($white, 0) 30%),
-        linear-gradient(115deg, darken($mlearn-navbar-bg, 12%) 0%, $mlearn-navbar-bg 55%, lighten($mlearn-navbar-bg, 12%) 100%);
+    background-image: linear-gradient(115deg, darken($mlearn-navbar-bg, 8%) 0%, $mlearn-navbar-bg 60%, lighten($mlearn-navbar-bg, 6%) 100%);
     background-size: cover;
     background-position: center;
     @include media-breakpoint-down(md) {
@@ -96,12 +99,11 @@
     .mlearn-hero-caption {
         max-width: 600px;
     }
+    // The site name, as a plain line above the title (the page header is hidden here).
     .mlearn-hero-eyebrow {
-        text-transform: uppercase;
-        letter-spacing: .12em;
-        font-size: .8rem;
-        font-weight: $font-weight-bold;
-        opacity: .8;
+        font-size: 1rem;
+        font-weight: 600;
+        opacity: .88;
         margin-bottom: .5rem;
     }
     .mlearn-hero-title {
@@ -109,13 +111,17 @@
         font-size: 2.5rem;
         font-weight: $font-weight-bold;
         line-height: 1.15;
+        letter-spacing: -.015em;
+        text-wrap: balance;
         margin-bottom: .75rem;
         @include media-breakpoint-down(md) {
             font-size: 1.7rem;
         }
     }
     .mlearn-hero-text {
+        max-width: 60ch;
         font-size: 1.15rem;
+        line-height: 1.5;
         opacity: .92;
         margin-bottom: 1.5rem;
     }
@@ -125,11 +131,16 @@
         border-radius: 2rem;
         padding-left: 1.5rem;
         padding-right: 1.5rem;
+        &:focus-visible {
+            outline: 2px solid $white;
+            outline-offset: 3px;
+            box-shadow: none;
+        }
     }
     .mlearn-hero-steps {
         flex: 0 0 340px;
-        background-color: rgba($white, .12);
-        border: 1px solid rgba($white, .25);
+        background-color: rgba($white, .10);
+        border: 1px solid rgba($white, .22);
         border-radius: $border-radius;
         padding: 1.25rem 1.5rem;
         li {
@@ -139,15 +150,14 @@
             padding: .6rem 0;
             line-height: 1.3;
             & + li {
-                border-top: 1px dashed rgba($white, .3);
+                border-top: 1px solid rgba($white, .18);
             }
         }
     }
     .mlearn-hero-steps-heading {
-        font-size: .8rem;
-        text-transform: uppercase;
-        letter-spacing: .1em;
-        opacity: .8;
+        font-size: .875rem;
+        font-weight: 600;
+        opacity: .88;
         margin-bottom: .25rem;
     }
     .mlearn-step-icon {
@@ -179,15 +189,9 @@
         background-color: $white;
         border-radius: $border-radius;
         border: 1px solid $border-color;
-        box-shadow: 0 2px 8px rgba(0, 0, 0, .05);
+        box-shadow: 0 1px 2px rgba(16, 24, 40, .05), 0 1px 4px rgba(16, 24, 40, .04);
         padding: 1.25rem 1.5rem;
-        border-top: 4px solid $primary;
-    }
-    .col-md-4:nth-child(2) .mlearn-feature {
-        border-top-color: $success;
-    }
-    .col-md-4:nth-child(3) .mlearn-feature {
-        border-top-color: #6f42c1;
+        line-height: 1.5;
     }
     .mlearn-feature-icon {
         display: inline-flex;
@@ -203,6 +207,7 @@
     }
     h3 {
         color: darken($primary, 8%);
+        font-weight: 600;
     }
 }
 
@@ -242,9 +247,7 @@
     font-size: $h4-font-size;
     font-weight: $font-weight-bold;
     color: darken($primary, 8%);
-    border-left: 4px solid $primary;
-    padding-left: .75rem;
-    margin: 1.5rem 0 1rem;
+    margin: 2rem 0 1rem;
 }
 
 .coursebox {
@@ -253,9 +256,11 @@
     padding: .75rem 1rem;
     margin-bottom: .75rem;
     background-color: $white;
-    transition: box-shadow .15s ease-in-out;
-    &:hover {
-        box-shadow: 0 3px 10px rgba(0, 0, 0, .08);
+    transition: box-shadow 150ms ease-out;
+    @media (hover: hover) {
+        &:hover {
+            box-shadow: 0 2px 4px rgba(16, 24, 40, .06), 0 6px 14px rgba(16, 24, 40, .08);
+        }
     }
     .coursename a {
         color: $primary;
@@ -269,10 +274,16 @@
     .card.dashboard-card {
         border-radius: $border-radius;
         overflow: hidden;
-        transition: box-shadow .15s ease-in-out, transform .15s ease-in-out;
-        &:hover {
-            box-shadow: 0 6px 16px rgba(0, 0, 0, .12);
-            transform: translateY(-2px);
+        transition: box-shadow 150ms ease-out, transform 150ms ease-out;
+        @media (hover: hover) {
+            &:hover {
+                box-shadow: 0 2px 4px rgba(16, 24, 40, .06), 0 8px 18px rgba(16, 24, 40, .10);
+            }
+        }
+        @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+            &:hover {
+                transform: translateY(-2px);
+            }
         }
     }
     .coursename,
@@ -285,13 +296,12 @@
 // --------------------------------------------- blocks and plugin pages ----
 .block.card {
     border-radius: $border-radius;
-    border-top: 3px solid $primary;
+    box-shadow: 0 1px 2px rgba(16, 24, 40, .04);
 }
 
-// The recommendation block (block_microlearning) stands out from other blocks.
+// The recommendation block (block_microlearning) sits a little higher than other blocks.
 .block_microlearning.card {
-    border-top-color: $success;
-    box-shadow: 0 3px 10px rgba(0, 0, 0, .06);
+    box-shadow: 0 1px 2px rgba(16, 24, 40, .05), 0 4px 12px rgba(16, 24, 40, .06);
 }
 
 // Learner and teacher pages of local_microlearning.
@@ -305,7 +315,7 @@
 // Full width at the bottom of #page (which has 3rem side padding from md up).
 .mlearn-sitefooter {
     margin: 2rem -3rem 0;
-    background-color: #3f4651;
+    background-color: mix(#0b1220, $mlearn-navbar-bg, 72%);
     color: rgba($white, .85);
     font-size: .95rem;
     @include media-breakpoint-down(md) {
@@ -317,6 +327,11 @@
         &:hover,
         &:focus {
             text-decoration: underline;
+            text-underline-offset: .2em;
+        }
+        &:focus-visible {
+            outline: 2px solid $white;
+            outline-offset: 2px;
         }
     }
     .mlearn-sitefooter-inner {
@@ -339,8 +354,9 @@
     }
     .mlearn-sitefooter-heading {
         font-size: .85rem;
+        font-weight: 600;
         text-transform: uppercase;
-        letter-spacing: .1em;
+        letter-spacing: .06em;
         color: $white;
         margin-bottom: .75rem;
     }
@@ -359,7 +375,7 @@
         padding-top: 1rem;
         border-top: 1px solid rgba($white, .15);
         font-size: .85rem;
-        color: rgba($white, .65);
+        color: rgba($white, .72);
     }
 }
 // The login page puts the footer outside #page.
@@ -395,7 +411,9 @@
         border-left: .35rem solid transparent;
         border-right: .35rem solid transparent;
         border-top: .45rem solid currentColor;
-        transition: transform .15s ease-in-out;
+        @media (prefers-reduced-motion: no-preference) {
+            transition: transform 150ms ease-out;
+        }
     }
     &.mlearn-coursegroup-collapsed .mlearn-coursegroup-caret {
         transform: rotate(-90deg);
@@ -406,4 +424,9 @@
     flex: 0 0 100%;
     width: 100% !important; // stylelint-disable-line declaration-no-important
     max-width: 100%;
+}
+
+// -------------------------------------------------------- text selection ----
+::selection {
+    background-color: rgba($primary, .18);
 }

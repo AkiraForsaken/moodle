@@ -157,7 +157,7 @@
                         <div class="ml-minibar" role="img" aria-label="{{levelsummary}}" title="{{levelsummary}}">
                             {{#segments}}<span style="width: {{width}}%; background: {{color}}"></span>{{/segments}}
                         </div>
-                        <div class="small ml-muted"><span class="ml-dot" style="background: #e34948"></span>{{weak}} <span class="ml-dot ms-2" style="background: #1c5cab"></span>{{strong}}</div>
+                        <div class="small ml-muted"><span class="ml-dot ml-dot-weak" aria-hidden="true"></span>{{weak}} <span class="ml-dot ml-dot-strong ms-2" aria-hidden="true"></span>{{strong}}</div>
                     </td>
                     <td>{{answered}}</td>
                     <td class="ml-cellmeter-cell"><div class="ml-cellmeter">{{#hascorrect}}<div class="ml-meter-track"><div class="ml-meter-fill" style="width: {{correctwidth}}%"></div></div>{{/hascorrect}}<span>{{correct}}</span></div></td>
