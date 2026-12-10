@@ -1,0 +1,686 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    @template local_microlearning/profile
+
+    Single-column progressive knowledge profile with sticky jump navigation,
+    KT estimated mastery alongside observed scores, and paginated topic explorer.
+}}
+<div class="local-microlearning ml-page">
+
+    {{! ===== Sticky Section Jump Navigation ===== }}
+    <nav class="ml-jump-nav" aria-label="Profile sections">
+        <a href="#sec-overview" class="ml-jump-link">Overview</a>
+        <a href="#sec-next" class="ml-jump-link">{{#self}}Next steps{{/self}}{{^self}}Recommendations{{/self}}</a>
+        <a href="#sec-weak" class="ml-jump-link">Weak topics{{#weakcount}} ({{weakcount}}){{/weakcount}}</a>
+        <a href="#sec-knowledge" class="ml-jump-link">Knowledge profile</a>
+        <a href="#sec-topics" class="ml-jump-link">Explore topics</a>
+        <a href="#sec-matrix" class="ml-jump-link">Unit matrix</a>
+        {{#hasquizchart}}<a href="#sec-quizzes" class="ml-jump-link">Quiz history</a>{{/hasquizchart}}
+        {{#teacher}}<a href="#sec-technical" class="ml-jump-link">Teacher details</a>{{/teacher}}
+    </nav>
+
+    {{! ===== 1. Overview & Mastery Summary ===== }}
+    {{#hero}}
+    <section class="ml-surface mb-4" id="sec-overview">
+        <div class="ml-profile-top">
+            <div class="ml-profile-id">
+                <div class="ml-avatar-wrap">{{{picture}}}</div>
+                <div class="ml-profile-meta">
+                    <div class="d-flex flex-wrap align-items-center gap-2">
+                        <h2 class="ml-profile-name mb-0">{{name}}</h2>
+                        {{#estimatorbadge}}
+                        <span class="ml-pill-badge ml-pill-tone-{{tone}}">{{label}}</span>
+                        {{/estimatorbadge}}
+                    </div>
+                    <div class="ml-profile-sub">{{course}} &middot; Updated {{refreshed}}</div>
+                </div>
+            </div>
+            <div class="ml-progress-block">
+                <div class="d-flex justify-content-between align-items-baseline gap-3 mb-1">
+                    <span class="ml-progress-label">Course completion</span>
+                    <span class="ml-progress-pct">{{progress}}%</span>
+                </div>
+                <div class="ml-bar-track" role="progressbar" aria-valuenow="{{progress}}" aria-valuemin="0" aria-valuemax="100">
+                    <div class="ml-bar-fill" style="width: {{progress}}%"></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="ml-kpi-strip">
+            {{#stats}}
+            <div class="ml-kpi-cell {{#accent}}ml-kpi-accent{{/accent}}">
+                <div class="ml-kpi-value">{{value}}</div>
+                <div class="ml-kpi-label">{{label}}</div>
+                {{#sub}}<div class="ml-kpi-sub">{{sub}}</div>{{/sub}}
+            </div>
+            {{/stats}}
+        </div>
+
+        {{#levels}}
+        {{#hastotal}}
+        <div class="ml-mastery-strip">
+            <div class="ml-segmented-bar" role="img" aria-label="Topic knowledge state distribution">
+                {{#segments}}
+                <span class="ml-seg ml-level-{{level}}" style="width: {{width}}%" title="{{name}}: {{count}}"></span>
+                {{/segments}}
+            </div>
+            <div class="ml-level-pills">
+                {{#legend}}
+                <button type="button" class="ml-level-chip" data-jump-level="{{level}}">
+                    <span class="ml-dot ml-dot-{{level}}" aria-hidden="true"></span>
+                    <strong>{{count}}</strong>
+                    <span>{{name}}</span>
+                </button>
+                {{/legend}}
+            </div>
+        </div>
+        {{/hastotal}}
+        {{/levels}}
+    </section>
+    {{/hero}}
+
+    {{! ===== 2. Next Steps (Full Width) ===== }}
+    <section class="ml-surface mb-4" id="sec-next">
+        <div class="ml-section-head">
+            <div>
+                <h3 class="ml-section-title">
+                    {{#self}}{{#str}} recommendationsself, local_microlearning {{/str}}{{/self}}
+                    {{^self}}{{#str}} recommendationsnow, local_microlearning {{/str}}{{/self}}
+                </h3>
+                {{#now}}<p class="ml-section-sub mb-0">{{status}}</p>{{/now}}
+            </div>
+        </div>
+        {{#now}}
+        {{#pending}}<div class="alert alert-info py-2 px-3 mb-3">{{pending}}</div>{{/pending}}
+        {{#hasitems}}
+        <ol class="ml-rec-list list-unstyled mb-0">
+            {{#items}}
+            <li class="ml-rec-row ml-tone-{{tone}} {{#main}}ml-rec-row-main{{/main}}">
+                <div class="ml-rec-body">
+                    <div class="ml-rec-tags">
+                        <span class="ml-tag ml-tag-{{tone}}">{{actiontag}}</span>
+                        <span class="ml-basis-chip">{{kind}}</span>
+                        {{^self}}<span class="ml-basis-chip">&middot; {{basis}}</span>{{/self}}
+                    </div>
+                    <a href="{{url}}" class="ml-rec-title">{{{name}}}</a>
+                    <p class="ml-rec-reason mb-0">{{{reasonhtml}}}</p>
+                    {{^self}}
+                    {{#hasevidence}}<div class="ml-rec-evidence">{{evidence}}</div>{{/hasevidence}}
+                    {{/self}}
+                </div>
+                <a href="{{url}}" class="ml-rec-go {{#main}}ml-rec-go-primary{{/main}}">
+                    <span>{{cta}}</span>
+                    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8h9M9 4.5L12.5 8 9 11.5"/></svg>
+                </a>
+            </li>
+            {{/items}}
+        </ol>
+        {{/hasitems}}
+        {{^hasitems}}
+        <p class="ml-empty mb-0">{{#str}} coursecomplete, local_microlearning {{/str}}</p>
+        {{/hasitems}}
+        {{/now}}
+    </section>
+
+    {{! ===== 3. Weak Topics & Early Watch (Full Width, Compact) ===== }}
+    <section class="ml-surface mb-4" id="sec-weak">
+        <div class="ml-section-head">
+            <div>
+                <h3 class="ml-section-title">Weak topics</h3>
+                <p class="ml-section-sub mb-0">Top confirmed weak topics (&ge; 3 answers, under 60% estimated understanding){{#hasweakmore}} &mdash; showing top 3 of {{weakcount}}{{/hasweakmore}}</p>
+            </div>
+            {{#hasweak}}
+            <button type="button" class="ml-link-btn ml-jump-weak">View all {{weakcount}} weak &rarr;</button>
+            {{/hasweak}}
+        </div>
+
+        {{#hasweak}}
+        <div class="ml-weak-grid">
+            {{#weak}}
+            <article class="ml-weak-card">
+                <div class="ml-weak-card-main">
+                    <div class="ml-focus-title">
+                        <span class="ml-skill-dot" style="background: {{dimensioncolor}}" aria-hidden="true"></span>
+                        <span>{{name}}</span>
+                    </div>
+                    <div class="ml-focus-meta">
+                        <span class="ml-unit-tag">{{unitshort}}</span>
+                        <span>{{dimension}}</span>
+                        {{#haspred}}<span>&middot; Estimated understanding: <strong>{{predlabel}}</strong></span>{{/haspred}}
+                        <span>&middot; History: {{figure}}</span>
+                    </div>
+                </div>
+                <div class="ml-focus-actions">
+                    {{#lesson}}<a href="{{url}}" class="ml-btn-xs">{{#str}} lesson, local_microlearning {{/str}}</a>{{/lesson}}
+                    {{#quiz}}<a href="{{url}}" class="ml-btn-xs ml-btn-xs-accent">Practice</a>{{/quiz}}
+                </div>
+            </article>
+            {{/weak}}
+        </div>
+        {{/hasweak}}
+        {{^hasanyconcern}}
+        <div class="ml-good-state">
+            <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="10" r="7.5"/><path d="M6.8 10.3l2.1 2.1 4.4-4.6"/></svg>
+            <span>No weak topics right now &mdash; estimated understanding is 60% or above on every assessed topic.</span>
+        </div>
+        {{/hasanyconcern}}
+
+        {{#earlywatchcompact}}
+        <div class="ml-early-summary mt-3">
+            <span><strong>{{earlywatchcount}}</strong> additional early-watch topics (&lt; 3 answers, below 60% estimated understanding).</span>
+            <button type="button" class="ml-link-btn" data-jump-level="earlywatch">View early watch &rarr;</button>
+        </div>
+        {{/earlywatchcompact}}
+
+        {{#hasearlywatch}}
+        <div class="{{#hasweak}}ml-divider-top pt-3 mt-3{{/hasweak}}">
+            <div class="ml-section-head mb-2">
+                <div>
+                    <h4 class="ml-subsection-title mb-1">Early watch (fewer than 3 answers, below 60%)</h4>
+                    <p class="ml-section-sub mb-0">Too few answers yet to confirm as weak, worth reviewing before their check quiz{{#hasearlywatchmore}} &mdash; showing top 3 of {{earlywatchcount}}{{/hasearlywatchmore}}.</p>
+                </div>
+                {{#hasearlywatchmore}}
+                <button type="button" class="ml-link-btn" data-jump-level="earlywatch">View all {{earlywatchcount}} early watch &rarr;</button>
+                {{/hasearlywatchmore}}
+            </div>
+            <div class="ml-weak-grid">
+                {{#earlywatch}}
+                <article class="ml-weak-card ml-weak-card-est">
+                    <div class="ml-weak-card-main">
+                        <div class="ml-focus-title">
+                            <span class="ml-skill-dot" style="background: {{dimensioncolor}}" aria-hidden="true"></span>
+                            <span>{{name}}</span>
+                        </div>
+                        <div class="ml-focus-meta">
+                            <span class="ml-unit-tag">{{unitshort}}</span>
+                            <span>{{dimension}}</span>
+                            {{#haspred}}<span>&middot; Estimated understanding: <strong>{{predlabel}}</strong></span>{{/haspred}}
+                            <span>&middot; Early answers: {{figure}}</span>
+                        </div>
+                    </div>
+                    <div class="ml-focus-actions">
+                        {{#lesson}}<a href="{{url}}" class="ml-btn-xs">{{#str}} lesson, local_microlearning {{/str}}</a>{{/lesson}}
+                        {{#quiz}}<a href="{{url}}" class="ml-btn-xs ml-btn-xs-accent">Practice</a>{{/quiz}}
+                    </div>
+                </article>
+                {{/earlywatch}}
+            </div>
+        </div>
+        {{/hasearlywatch}}
+    </section>
+
+    {{! ===== 4. Knowledge Profile: Estimated Understanding vs Observed Accuracy + Level Chart ===== }}
+    <section class="ml-surface mb-4" id="sec-knowledge">
+        <div class="ml-section-head">
+            <div>
+                <h3 class="ml-section-title">Knowledge profile by skill</h3>
+                <p class="ml-section-sub mb-0">Average estimated understanding across the topics you have tried in each skill (untried topics are excluded). Click a skill to filter topics below.</p>
+            </div>
+        </div>
+
+        <div class="ml-skill-profile-grid">
+            {{#skillcards}}
+            <button type="button" class="ml-skill-card" data-jump-skill="{{slug}}">
+                <div class="ml-skill-card-head">
+                    <span class="ml-skill-card-name">
+                        <span class="ml-skill-dot" style="background: {{color}}" aria-hidden="true"></span>
+                        {{name}}
+                    </span>
+                    <span class="ml-skill-card-tried">{{tried}} / {{total}} tried</span>
+                </div>
+
+                <div class="ml-dual-metric">
+                    <div class="ml-dual-row">
+                        <span class="ml-dual-label">Estimated understanding</span>
+                        <strong class="ml-dual-val">{{predlabel}}</strong>
+                    </div>
+                    <div class="ml-skill-track">
+                        <div class="ml-skill-fill" style="width: {{predpct}}%; background: {{color}}"></div>
+                    </div>
+
+                    <div class="ml-dual-row mt-2">
+                        <span class="ml-dual-label">Observed accuracy</span>
+                        <strong class="ml-dual-val">{{acclabel}}</strong>
+                    </div>
+                    <div class="ml-skill-track">
+                        <div class="ml-skill-fill ml-skill-fill-obs" style="width: {{accpct}}%"></div>
+                    </div>
+                </div>
+
+                <div class="ml-skill-card-foot">
+                    <span>{{strong}} doing well</span>
+                    {{#hasweak}}<span class="ml-skill-weak">{{weak}} weak</span>{{/hasweak}}
+                    {{^hasweak}}{{#hascohort}}<span>Class avg {{cohortpct}}%</span>{{/hascohort}}{{/hasweak}}
+                </div>
+            </button>
+            {{/skillcards}}
+        </div>
+
+        {{#hasstrengths}}
+        <div class="ml-divider-top pt-3 mt-4">
+            <div class="ml-section-head mb-2">
+                <h4 class="ml-subsection-title mb-0">Strongest topics (80%+ estimated understanding)</h4>
+                {{#hasstrongmore}}
+                <button type="button" class="ml-link-btn" data-jump-level="strong">View all {{strongcount}} strong &rarr;</button>
+                {{/hasstrongmore}}
+            </div>
+            <div class="ml-strength-grid">
+                {{#strengths}}
+                <div class="ml-strength-pill">
+                    <span class="ml-strength-name">{{name}}</span>
+                    <span class="ml-strength-score">{{figure}}</span>
+                </div>
+                {{/strengths}}
+            </div>
+        </div>
+        {{/hasstrengths}}
+
+        {{#leveldoughnut}}
+        <div class="ml-divider-top pt-4 mt-4">
+            <h4 class="ml-subsection-title mb-1">Assessed topics by knowledge level</h4>
+            <p class="ml-section-sub mb-3">Distribution across the topics you have tried ({{untried}} topics not tried yet).</p>
+            <div class="ml-chart-box ml-chart-box-sm">{{{leveldoughnut}}}</div>
+        </div>
+        {{/leveldoughnut}}
+
+        {{#dimensionchart}}
+        <div class="ml-divider-top pt-4 mt-4">
+            <h4 class="ml-subsection-title mb-2">Skill comparison with other learners</h4>
+            <div class="ml-chart-box">{{{dimensionchart}}}</div>
+        </div>
+        {{/dimensionchart}}
+
+        {{#hasjourney}}
+        <div class="ml-divider-top pt-4 mt-4">
+            <h4 class="ml-subsection-title mb-1">Progress by unit</h4>
+            <p class="ml-section-sub mb-3">Click any unit to jump straight to its topics below.</p>
+            <ol class="ml-journey-grid list-unstyled mb-0">
+                {{#journey}}
+                <li>
+                    <button type="button" class="ml-journey-btn" data-jump-unit="{{number}}">
+                        <div class="ml-journey-row-head">
+                            <span class="ml-journey-name">{{name}}</span>
+                            <span class="ml-journey-fig">{{figure}}</span>
+                        </div>
+                        <div class="ml-journey-track">
+                            {{#segments}}
+                            <span class="ml-seg ml-level-{{level}}" style="width: {{width}}%"></span>
+                            {{/segments}}
+                        </div>
+                    </button>
+                </li>
+                {{/journey}}
+            </ol>
+        </div>
+        {{/hasjourney}}
+    </section>
+
+    {{! ===== 5. Paginated Topic Explorer (8 per page) ===== }}
+    <section class="ml-surface mb-4" id="sec-topics" data-initial-unit="{{initialunit}}" data-per-page="8">
+        <div class="ml-section-head">
+            <div>
+                <h3 class="ml-section-title">Explore topics</h3>
+                <p class="ml-section-sub mb-0" data-ml-count>Loading topics...</p>
+            </div>
+            <div class="ml-explorer-search">
+                <input type="search" class="form-control" placeholder="Search topics..." aria-label="Search topics" data-ml-search>
+            </div>
+        </div>
+
+        <div class="ml-filter-row" role="group" aria-label="Filter by unit">
+            {{#unitfilters}}
+            <button type="button" class="ml-filter-pill {{#active}}is-active{{/active}}" data-filter-unit="{{number}}" title="{{name}}">
+                <span>{{short}}</span>
+                {{#weak}}<span class="ml-pill-warn">{{weak}}</span>{{/weak}}
+            </button>
+            {{/unitfilters}}
+            {{#hasmultipleunits}}
+            <button type="button" class="ml-filter-pill" data-filter-unit="all">All units</button>
+            {{/hasmultipleunits}}
+            {{#weakcount}}
+            <button type="button" class="ml-filter-pill ml-filter-pill-danger" data-filter-shortcut="weak">
+                Weak topics ({{weakcount}})
+            </button>
+            {{/weakcount}}
+        </div>
+
+        <div class="ml-filter-subrow">
+            <div class="ml-chip-group" role="group" aria-label="Filter by skill">
+                <button type="button" class="ml-chip is-active" data-filter-skill="all">All skills</button>
+                {{#skillfilters}}
+                <button type="button" class="ml-chip" data-filter-skill="{{slug}}">
+                    <span class="ml-skill-dot" style="background: {{color}}" aria-hidden="true"></span>
+                    {{name}}
+                </button>
+                {{/skillfilters}}
+            </div>
+            <div class="ml-chip-group" role="group" aria-label="Filter by status">
+                <button type="button" class="ml-chip is-active" data-filter-level="all">Any status</button>
+                <button type="button" class="ml-chip" data-filter-level="weak">Needs practice</button>
+                {{#earlywatchcount}}
+                <button type="button" class="ml-chip" data-filter-level="earlywatch">Early watch ({{earlywatchcount}})</button>
+                {{/earlywatchcount}}
+                <button type="button" class="ml-chip" data-filter-level="developing">Getting there</button>
+                <button type="button" class="ml-chip" data-filter-level="strong">Doing well</button>
+                <button type="button" class="ml-chip" data-filter-level="started">Just started</button>
+                <button type="button" class="ml-chip" data-filter-level="not_assessed">Not tried</button>
+            </div>
+        </div>
+
+        <div class="ml-topic-grid" data-ml-topic-list>
+            {{#alltopics}}
+            <article class="ml-topic-row"
+                     data-unit="{{unitnumber}}"
+                     data-skill="{{dimensionslug}}"
+                     data-level="{{level}}"
+                     data-earlywatch="{{#isearlywatch}}1{{/isearlywatch}}{{^isearlywatch}}0{{/isearlywatch}}"
+                     data-search="{{searchtext}}">
+                <div class="ml-topic-main">
+                    <div class="ml-topic-title-line">
+                        <span class="ml-skill-dot" style="background: {{dimensioncolor}}" aria-hidden="true"></span>
+                        <span class="ml-topic-name">{{name}}</span>
+                    </div>
+                    <div class="ml-topic-meta">
+                        <span class="ml-unit-tag">{{unitshort}}</span>
+                        <span>{{dimension}}</span>
+                        {{#last}}<span>&middot; {{last}}</span>{{/last}}
+                    </div>
+                </div>
+                <div class="ml-topic-status">
+                    <span class="ml-status-pill ml-status-{{level}}">{{#badge}}{{name}}{{/badge}}</span>
+                </div>
+                <div class="ml-topic-est">
+                    <span class="ml-est-label">Est. understanding</span>
+                    <strong class="ml-est-val">{{predlabel}}</strong>
+                </div>
+                <div class="ml-topic-meter">
+                    {{#answered}}
+                    <div class="ml-mini-bar"><span class="ml-level-{{level}}" style="width: {{width}}%"></span></div>
+                    <span class="ml-topic-score"><span>{{figure}}</span></span>
+                    {{/answered}}
+                    {{^answered}}
+                    <span class="ml-topic-untried">Not answered</span>
+                    {{/answered}}
+                </div>
+                <div class="ml-topic-links">
+                    {{#lesson}}<a href="{{url}}" class="ml-btn-xs">{{#str}} lesson, local_microlearning {{/str}}</a>{{/lesson}}
+                    {{#quiz}}<a href="{{url}}" class="ml-btn-xs ml-btn-xs-accent">Practice</a>{{/quiz}}
+                </div>
+            </article>
+            {{/alltopics}}
+        </div>
+
+        <p class="ml-empty mt-3 mb-0" data-ml-empty hidden>No topics match these filters. Try switching units or clearing the search.</p>
+
+        <div class="ml-pager" data-ml-pager hidden>
+            <button type="button" class="btn btn-sm btn-outline-secondary" data-ml-prev>&larr; Previous</button>
+            <span class="ml-pager-info" data-ml-pageinfo></span>
+            <button type="button" class="btn btn-sm btn-outline-secondary" data-ml-next>Next &rarr;</button>
+        </div>
+    </section>
+
+    {{! ===== 6. Unit x Skill Knowledge Matrix (Full Width) ===== }}
+    <section class="ml-surface mb-4" id="sec-matrix">
+        <div class="ml-section-head">
+            <div>
+                <h3 class="ml-section-title">Unit &times; skill knowledge matrix</h3>
+                <p class="ml-section-sub mb-0">Mean estimated understanding per unit and skill &mdash; click any cell to filter topics above</p>
+            </div>
+        </div>
+        {{#heatmap}}
+        <div class="table-responsive">
+            <table class="table table-sm ml-heatmap mb-3">
+                <thead>
+                    <tr>
+                        <th>Unit</th>
+                        {{#columns}}<th><span class="ml-skill-dot me-1" style="background: {{color}}"></span>{{name}}</th>{{/columns}}
+                    </tr>
+                </thead>
+                <tbody>
+                    {{#rows}}
+                    <tr>
+                        <th>{{name}}</th>
+                        {{#cells}}
+                        <td class="ml-heat-cell {{#empty}}ml-heat-empty{{/empty}}"
+                            data-jump-cell-unit="{{unitnumber}}"
+                            data-jump-cell-skill="{{dimensionslug}}"
+                            title="{{tooltip}}"
+                            {{^empty}}style="background: {{background}}; color: {{color}}"{{/empty}}>
+                            <span class="ml-heat-val">{{value}}</span>
+                            {{#detail}}<span class="ml-heat-det">{{detail}}</span>{{/detail}}
+                        </td>
+                        {{/cells}}
+                    </tr>
+                    {{/rows}}
+                </tbody>
+            </table>
+        </div>
+        {{/heatmap}}
+        <div class="ml-ramp-legend">
+            {{#ramplegend}}
+            <span><i style="background: {{color}}"></i>{{label}}</span>
+            {{/ramplegend}}
+        </div>
+    </section>
+
+    {{! ===== 7. Quiz Score History (Full Width, Zero Overflow) ===== }}
+    {{#hasquizchart}}
+    <section class="ml-surface mb-4" id="sec-quizzes">
+        <div class="ml-section-head">
+            <div>
+                <h3 class="ml-section-title">{{#str}} quizscores, local_microlearning {{/str}}</h3>
+                <p class="ml-section-sub mb-0">Chronological quiz scores compared against each quiz's pass mark</p>
+            </div>
+        </div>
+        <div class="ml-chart-box">{{{quizchart}}}</div>
+    </section>
+    {{/hasquizchart}}
+
+    {{! ===== 8. Teacher-Only Technical Details (Full Width) ===== }}
+    {{#teacher}}
+    <section class="ml-surface mb-4" id="sec-technical">
+        <div class="ml-section-head">
+            <div>
+                <h3 class="ml-section-title">Teacher details &amp; engagement</h3>
+                <p class="ml-section-sub mb-0">Model-predicted concerns (unassessed topics) and participation summary</p>
+            </div>
+        </div>
+
+        {{#hasestimates}}
+        <h4 class="ml-subsection-title mb-2">Model-predicted difficulties (unassessed topics)</h4>
+        <div class="ml-weak-grid mb-4">
+            {{#estimates}}
+            <article class="ml-weak-card ml-weak-card-est">
+                <div class="ml-weak-card-main">
+                    <div class="ml-focus-title">{{name}}</div>
+                    <div class="ml-focus-meta">
+                        <span class="ml-unit-tag">{{unitshort}}</span>
+                        <span>{{dimension}}</span>
+                        <span>&middot; Estimated understanding: <strong>{{predlabel}}</strong></span>
+                    </div>
+                </div>
+                <div class="ml-focus-actions">
+                    {{#lesson}}<a href="{{url}}" class="ml-btn-xs">{{#str}} lesson, local_microlearning {{/str}}</a>{{/lesson}}
+                </div>
+            </article>
+            {{/estimates}}
+        </div>
+        {{/hasestimates}}
+
+        <h4 class="ml-subsection-title mb-2">{{#str}} engagement, local_microlearning {{/str}}</h4>
+        <dl class="ml-dl mb-0">
+            {{#engagement}}
+            <div class="ml-dl-row"><dt>{{label}}</dt><dd>{{value}}</dd></div>
+            {{/engagement}}
+        </dl>
+    </section>
+    {{/teacher}}
+
+</div>
+
+<script>
+(function() {
+    var root = document.getElementById('sec-topics');
+    if (!root) return;
+    var perPage = parseInt(root.getAttribute('data-per-page') || '8', 10);
+    var state = {
+        unit: String(root.getAttribute('data-initial-unit') || 'all'),
+        skill: 'all',
+        level: 'all',
+        search: '',
+        page: 1
+    };
+    var rows = Array.prototype.slice.call(root.querySelectorAll('[data-ml-topic-list] .ml-topic-row'));
+    var countEl = root.querySelector('[data-ml-count]');
+    var emptyEl = root.querySelector('[data-ml-empty]');
+    var searchEl = root.querySelector('[data-ml-search]');
+    var pagerEl = root.querySelector('[data-ml-pager]');
+    var prevBtn = root.querySelector('[data-ml-prev]');
+    var nextBtn = root.querySelector('[data-ml-next]');
+    var pageInfoEl = root.querySelector('[data-ml-pageinfo]');
+
+    function syncButtons() {
+        root.querySelectorAll('[data-filter-unit]').forEach(function(b) {
+            b.classList.toggle('is-active', b.getAttribute('data-filter-unit') === state.unit);
+        });
+        root.querySelectorAll('[data-filter-shortcut="weak"]').forEach(function(b) {
+            b.classList.toggle('is-active', state.unit === 'all' && state.level === 'weak');
+        });
+        root.querySelectorAll('[data-filter-skill]').forEach(function(b) {
+            b.classList.toggle('is-active', b.getAttribute('data-filter-skill') === state.skill);
+        });
+        root.querySelectorAll('[data-filter-level]').forEach(function(b) {
+            b.classList.toggle('is-active', b.getAttribute('data-filter-level') === state.level);
+        });
+    }
+
+    function applyFilters(resetPage) {
+        if (resetPage) state.page = 1;
+        var q = state.search.trim().toLowerCase();
+        var matched = [];
+        rows.forEach(function(row) {
+            var okUnit = state.unit === 'all' || row.getAttribute('data-unit') === state.unit;
+            var okSkill = state.skill === 'all' || row.getAttribute('data-skill') === state.skill;
+            var okLevel = state.level === 'all'
+                || (state.level === 'earlywatch'
+                    ? row.getAttribute('data-earlywatch') === '1'
+                    : row.getAttribute('data-level') === state.level);
+            var okSearch = !q || (row.getAttribute('data-search') || '').indexOf(q) !== -1;
+            if (okUnit && okSkill && okLevel && okSearch) {
+                matched.push(row);
+            }
+            row.hidden = true;
+        });
+
+        var totalPages = Math.max(1, Math.ceil(matched.length / perPage));
+        if (state.page > totalPages) state.page = totalPages;
+        var start = (state.page - 1) * perPage;
+        var end = Math.min(matched.length, start + perPage);
+        for (var i = start; i < end; i++) {
+            matched[i].hidden = false;
+        }
+
+        if (countEl) {
+            var unitText = state.unit === 'all' ? 'all units' : 'Unit ' + state.unit;
+            if (matched.length === 0) {
+                countEl.textContent = '0 matching topics (' + unitText + ')';
+            } else {
+                countEl.textContent = 'Showing ' + (start + 1) + '–' + end + ' of ' + matched.length + ' topics (' + unitText + ')';
+            }
+        }
+        if (emptyEl) emptyEl.hidden = matched.length > 0;
+        if (pagerEl) {
+            pagerEl.hidden = totalPages <= 1;
+            if (pageInfoEl) pageInfoEl.textContent = 'Page ' + state.page + ' of ' + totalPages;
+            if (prevBtn) prevBtn.disabled = state.page <= 1;
+            if (nextBtn) nextBtn.disabled = state.page >= totalPages;
+        }
+        syncButtons();
+    }
+
+    function jumpToExplorer() {
+        applyFilters(true);
+        root.scrollIntoView({behavior: 'smooth', block: 'start'});
+    }
+
+    root.addEventListener('click', function(e) {
+        var btn = e.target.closest('button');
+        if (!btn) return;
+        if (btn.hasAttribute('data-filter-unit')) {
+            state.unit = btn.getAttribute('data-filter-unit');
+            applyFilters(true);
+        } else if (btn.getAttribute('data-filter-shortcut') === 'weak') {
+            state.unit = 'all';
+            state.skill = 'all';
+            state.level = 'weak';
+            applyFilters(true);
+        } else if (btn.hasAttribute('data-filter-skill')) {
+            state.skill = btn.getAttribute('data-filter-skill');
+            applyFilters(true);
+        } else if (btn.hasAttribute('data-filter-level')) {
+            state.level = btn.getAttribute('data-filter-level');
+            applyFilters(true);
+        } else if (btn.hasAttribute('data-ml-prev') && state.page > 1) {
+            state.page--;
+            applyFilters(false);
+        } else if (btn.hasAttribute('data-ml-next')) {
+            state.page++;
+            applyFilters(false);
+        }
+    });
+
+    if (searchEl) {
+        searchEl.addEventListener('input', function() {
+            state.search = searchEl.value || '';
+            if (state.search.trim().length > 0 && state.unit !== 'all') {
+                state.unit = 'all';
+            }
+            applyFilters(true);
+        });
+    }
+
+    document.querySelectorAll('[data-jump-unit]').forEach(function(el) {
+        el.addEventListener('click', function() {
+            state.unit = el.getAttribute('data-jump-unit');
+            state.skill = 'all';
+            state.level = 'all';
+            jumpToExplorer();
+        });
+    });
+    document.querySelectorAll('[data-jump-skill]').forEach(function(el) {
+        el.addEventListener('click', function() {
+            state.unit = 'all';
+            state.skill = el.getAttribute('data-jump-skill');
+            state.level = 'all';
+            jumpToExplorer();
+        });
+    });
+    document.querySelectorAll('[data-jump-level]').forEach(function(el) {
+        el.addEventListener('click', function() {
+            state.unit = 'all';
+            state.skill = 'all';
+            state.level = el.getAttribute('data-jump-level');
+            jumpToExplorer();
+        });
+    });
+    document.querySelectorAll('.ml-jump-weak').forEach(function(el) {
+        el.addEventListener('click', function() {
+            state.unit = 'all';
+            state.skill = 'all';
+            state.level = 'weak';
+            jumpToExplorer();
+        });
+    });
+    document.querySelectorAll('[data-jump-cell-unit]').forEach(function(el) {
+        el.addEventListener('click', function() {
+            state.unit = el.getAttribute('data-jump-cell-unit');
+            state.skill = el.getAttribute('data-jump-cell-skill');
+            state.level = 'all';
+            jumpToExplorer();
+        });
+    });
+
+    applyFilters(true);
+})();
+</script>

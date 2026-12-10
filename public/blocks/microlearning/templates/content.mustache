@@ -1,0 +1,79 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    @template block_microlearning/content
+
+    Action-first recommendation coach for the course sidebar.
+}}
+<div class="block_microlearning">
+    {{#main}}
+    <article class="ml-hero-card ml-tone-{{tone}} ml-type-{{kindclass}}">
+        <div class="ml-card-head">
+            <span class="ml-tag ml-tag-{{tone}}">{{actiontag}}</span>
+            <span class="ml-type-tag ml-type-tag-{{kindclass}}">{{kind}}</span>
+        </div>
+        <a href="{{url}}" class="ml-hero-title">
+            <span class="ml-type-ico" aria-hidden="true">
+                {{#isquiz}}
+                <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="10" r="7.5"/><path d="M6.8 10.3l2.1 2.1 4.4-4.6"/></svg>
+                {{/isquiz}}
+                {{^isquiz}}
+                <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4.5A1.5 1.5 0 0 1 5.5 3H16v13.5H5.5A1.5 1.5 0 0 0 4 18V4.5z"/><path d="M4 15.5A1.5 1.5 0 0 1 5.5 14H16"/></svg>
+                {{/isquiz}}
+            </span>
+            <span>{{{name}}}</span>
+        </a>
+        <p class="ml-hero-reason">{{{reasonhtml}}}</p>
+        <div class="ml-hero-actions">
+            <span class="ml-basis-note">{{basis}}</span>
+            <a href="{{url}}" class="ml-cta ml-cta-{{tone}}">
+                <span>{{cta}}</span>
+                <svg class="ml-cta-arrow" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8h9M9 4.5L12.5 8 9 11.5"/></svg>
+            </a>
+        </div>
+    </article>
+    {{/main}}
+
+    {{#hasitems}}
+    <div class="ml-queue-head">{{#str}} alsorecommended, block_microlearning {{/str}}</div>
+    <ol class="ml-queue list-unstyled">
+        {{#items}}
+        <li class="ml-queue-item ml-tone-{{tone}} ml-type-{{kindclass}}">
+            <div class="ml-card-head">
+                <span class="ml-tag ml-tag-sm ml-tag-{{tone}}">{{actiontag}}</span>
+                <span class="ml-type-tag">{{kind}}</span>
+            </div>
+            <a href="{{url}}" class="ml-queue-title">{{{name}}}</a>
+            <p class="ml-queue-reason">{{{reasonhtml}}}</p>
+        </li>
+        {{/items}}
+    </ol>
+    {{/hasitems}}
+
+    {{#complete}}
+    <div class="ml-complete-state">
+        <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="10" r="7.5"/><path d="M6.8 10.3l2.1 2.1 4.4-4.6"/></svg>
+        <p class="mb-0">{{#str}} coursecomplete, block_microlearning {{/str}}</p>
+    </div>
+    {{/complete}}
+
+    <div class="ml-block-foot">
+        {{#profileurl}}
+        <a href="{{profileurl}}" class="ml-profile-link">
+            <span>{{profilelabel}}</span>
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3.5L10.5 8 6 12.5"/></svg>
+        </a>
+        {{/profileurl}}
+        {{#updated}}<div class="ml-updated">{{updated}}</div>{{/updated}}
+        {{#simulated}}<div class="ml-updated">{{#str}} simulatednote, block_microlearning {{/str}}</div>{{/simulated}}
+    </div>
+</div>
+<script>
+(function() {
+    if (window.__mlBfcacheBound) return;
+    window.__mlBfcacheBound = true;
+    window.addEventListener('pageshow', function(e) {
+        if (e.persisted) { window.location.reload(); }
+    });
+})();
+</script>

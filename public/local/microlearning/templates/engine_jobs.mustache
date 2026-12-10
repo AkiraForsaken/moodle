@@ -1,0 +1,35 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    @template local_microlearning/engine_jobs
+
+    Table of engine jobs (partial of the engine dashboard).
+}}
+{{#hasjobs}}
+<table class="table table-sm align-middle mb-0">
+    <thead><tr>
+        <th>{{#str}} engine:jobkind, local_microlearning {{/str}}</th>
+        {{#jobs.0.withcourse}}<th>{{#str}} course {{/str}}</th>{{/jobs.0.withcourse}}
+        <th class="text-end pe-3">{{#str}} engine:learners, local_microlearning {{/str}}</th>
+        <th>{{#str}} engine:jobstate, local_microlearning {{/str}}</th>
+        <th>{{#str}} engine:started, local_microlearning {{/str}}</th>
+        <th>{{#str}} engine:duration, local_microlearning {{/str}}</th>
+    </tr></thead>
+    <tbody>
+    {{#jobs}}
+        <tr>
+            <td><strong>{{kind}}</strong></td>
+            {{#withcourse}}<td>#{{courseid}}</td>{{/withcourse}}
+            <td class="text-end pe-3">{{learners}}</td>
+            <td>
+                <span class="badge text-bg-{{statecolor}}">{{state}}</span>
+                {{#error}}<div class="small text-danger mt-1">{{error}}</div>{{/error}}
+            </td>
+            <td class="text-nowrap">{{started}}</td>
+            <td class="text-nowrap">{{duration}}</td>
+        </tr>
+    {{/jobs}}
+    </tbody>
+</table>
+{{/hasjobs}}
+{{^hasjobs}}<p class="ml-empty mb-0">{{#str}} engine:nojobs, local_microlearning {{/str}}</p>{{/hasjobs}}
