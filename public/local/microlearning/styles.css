@@ -1,543 +1,1327 @@
-/* local_microlearning: learner profile, group overview and engine pages.
+/* local_microlearning: High-contrast Modern EdTech Learning Hub design system.
+   Typography: base 0.95rem (15.2px), section headings 1.2rem, metadata >= 0.85rem.
+   Contrast (WCAG 2.2 AA/AAA): primary #0f172a (17.4:1), body #1f2937 (14.7:1),
+   secondary #475569 (7.0:1) on #ffffff. */
 
-   Chart, level and heatmap colours are the validated palette of
-   classes/output/knowledge_display.php (sent as inline styles); this file holds the
-   surface tokens around them. Every colour that carries a meaning sits next to a text
-   label. Contrast (WCAG 2.2 AA, measured): --ml-ink-muted 7.2:1 on white, 6.7:1 on
-   --ml-surface-sunk, 6.0:1 on --ml-track; white on --ml-accent 6.6:1. */
-.local_microlearning-profile {
-    --ml-ink: #1b2433;
-    --ml-ink-muted: #4d5869;
-    --ml-line: #dde3ea;
-    --ml-line-strong: #b9c2ce;
-    --ml-track: #e6eaf0;
-    --ml-surface-sunk: #f5f7fa;
+.local-microlearning.ml-page {
+    --ml-ink: #0f172a;
+    --ml-ink-body: #1f2937;
+    --ml-ink-muted: #475569;
+    --ml-surface: #ffffff;
+    --ml-subtle: #f8fafc;
+    --ml-subtle-2: #edf2f7;
+    --ml-line: #d6dfe9;
+    --ml-line-strong: #b8c6d6;
+
     --ml-accent: #1c5cab;
-    --ml-accent-strong: #104281;
-    --ml-accent-tint: #edf3fb;
-    --ml-accent-line: #c9daf1;
-    --ml-learner: #2a78d6;
-    --ml-weak: #e34948;
-    --ml-weak-tint: #fdf1f1;
-    --ml-weak-line: #efc3c2;
+    --ml-accent-strong: #103e78;
+    --ml-accent-tint: #eff6ff;
+    --ml-accent-line: #bad4f5;
+
     --ml-strong: #1c5cab;
-    --ml-next: #008300;
-    --ml-focus: #1c5cab;
-    --ml-gap: 2px;
-    --ml-radius: .75rem;
-    --ml-radius-sm: .5rem;
-    --ml-shadow: 0 1px 2px rgba(16, 24, 40, .05), 0 1px 4px rgba(16, 24, 40, .04);
+    --ml-developing: #5f9be4;
+    --ml-weak: #c92a2a;
+    --ml-weak-strong: #911c1c;
+    --ml-weak-tint: #fef2f2;
+    --ml-weak-line: #f3bcbc;
+    --ml-started: #64748b;
+    --ml-untried: #dce3ec;
+
+    --ml-success: #0e7044;
+    --ml-success-strong: #085030;
+    --ml-success-tint: #ecfdf3;
+    --ml-success-line: #b2e2c9;
+
+    --ml-warn: #8c4f00;
+    --ml-warn-tint: #fff8eb;
+    --ml-warn-line: #f0cf92;
+
+    --ml-purple: #4b42b2;
+    --ml-purple-tint: #f3f2ff;
+    --ml-purple-line: #cdc8fa;
+
+    --ml-radius: 14px;
+    --ml-radius-sm: 9px;
+    --ml-shadow: 0 1px 2px rgba(15, 23, 42, .05), 0 4px 12px -4px rgba(15, 23, 42, .07);
     --ml-ease: cubic-bezier(.23, 1, .32, 1);
-}
 
-/* ---------------------------------------------------------------- base ---- */
-.local_microlearning-profile .ml-section { margin: 1.5rem 0; }
-.local_microlearning-profile .ml-help {
-    max-width: 75ch;
-    margin-bottom: .75rem;
-    font-size: .9375rem;
+    color: var(--ml-ink);
+    font-size: .95rem;
     line-height: 1.5;
-    color: var(--ml-ink-muted);
+    font-variant-numeric: tabular-nums;
 }
-.local_microlearning-profile .ml-muted { color: var(--ml-ink-muted); }
-.local_microlearning-profile .ml-pending { font-style: italic; }
-.local_microlearning-profile .ml-subhead { margin-top: 1.5rem; font-size: 1rem; font-weight: 600; }
-.local_microlearning-profile .ml-unitname { margin: .75rem 0 .25rem; font-size: 1rem; font-weight: 600; }
-.local_microlearning-profile .chart-area { margin-top: .5rem; }
-/* Core sizes .chart-image by the window (vw); here a chart fills its own card. */
-.local_microlearning-profile .chart-area .chart-image { width: 100%; height: 18rem; }
-.local_microlearning-profile .table td,
-.local_microlearning-profile .generaltable td { font-variant-numeric: tabular-nums; }
 
-/* --------------------------------------------------------------- cards ---- */
-.local_microlearning-profile .ml-card {
+/* Sticky Section Jump Navigation */
+.local-microlearning .ml-jump-nav {
+    position: sticky;
+    top: 62px;
+    z-index: 20;
+    display: flex;
+    flex-wrap: nowrap;
+    gap: 6px;
+    overflow-x: auto;
+    padding: 8px 10px;
+    margin-bottom: 18px;
+    background: rgba(255, 255, 255, .96);
     border: 1px solid var(--ml-line);
-    border-radius: var(--ml-radius);
-    box-shadow: var(--ml-shadow);
+    border-radius: 12px;
+    box-shadow: 0 2px 8px -2px rgba(15, 23, 42, .08);
+    scrollbar-width: thin;
 }
-.local_microlearning-profile .ml-card .card-body { padding: 1.25rem; }
-.local_microlearning-profile .ml-card-title,
-.local_microlearning-engine .ml-card h3 {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: .5rem;
-    margin-bottom: .375rem;
-    font-size: 1.0625rem;
-    font-weight: 600;
-    line-height: 1.3;
-    text-wrap: balance;
-}
-/* A card's theme is a dot before its title, not a stripe along its edge. */
-.local_microlearning-profile .ml-accent-weak { --ml-card-dot: var(--ml-weak); }
-.local_microlearning-profile .ml-accent-strong { --ml-card-dot: var(--ml-strong); }
-.local_microlearning-profile .ml-accent-next { --ml-card-dot: var(--ml-next); }
-.local_microlearning-profile [class*="ml-accent-"] .ml-card-title::before {
-    content: "";
-    flex: none;
-    width: .625rem;
-    height: .625rem;
-    border-radius: 50%;
-    background: var(--ml-card-dot);
-}
-
-/* --------------------------------------------- tiles (group, engine) ---- */
-.local_microlearning-profile .ml-tiles {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
-    gap: 1rem;
-}
-.local_microlearning-profile .ml-tile {
-    min-width: 0;
-    border: 1px solid var(--ml-line);
-    border-radius: var(--ml-radius);
-    padding: .875rem 1rem;
-    background: #fff;
-    box-shadow: var(--ml-shadow);
-}
-.local_microlearning-profile .ml-tile-label {
-    display: flex;
-    align-items: center;
-    gap: .4rem;
-    font-size: .875rem;
-    font-weight: 500;
-    color: var(--ml-ink-muted);
-}
-.local_microlearning-profile .ml-tile-label::before {
-    content: "";
-    flex: none;
-    width: .5rem;
-    height: .5rem;
-    border-radius: 50%;
-    background: var(--ml-tile-accent, var(--ml-line-strong));
-}
-.local_microlearning-profile .ml-tile-value {
-    margin-top: .25rem;
-    font-size: 1.75rem;
-    font-weight: 600;
-    line-height: 1.2;
-    letter-spacing: -.01em;
-    font-variant-numeric: tabular-nums;
-    color: var(--ml-ink);
-    overflow-wrap: anywhere;
-}
-.local_microlearning-profile .ml-tile-detail { font-size: .8125rem; color: var(--ml-ink-muted); }
-
-/* ----------------------------------------------- level bar and legend ---- */
-.local_microlearning-profile .ml-segbar { display: flex; gap: var(--ml-gap); height: 2.25rem; }
-.local_microlearning-profile .ml-seg {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    min-width: 3px;
-    font-size: .875rem;
-    font-weight: 600;
-    font-variant-numeric: tabular-nums;
-}
-.local_microlearning-profile .ml-seg:first-child { border-radius: .375rem 0 0 .375rem; }
-.local_microlearning-profile .ml-seg:last-child { border-radius: 0 .375rem .375rem 0; }
-/* White on the weak red measures 3.9:1, under AA for this size; dark text measures 5.0:1.
-   The colour comes from PHP as an inline style, hence the override. */
-.local_microlearning-profile .ml-seg.ml-level-weak {
-    color: #0b0b0b !important; /* stylelint-disable-line declaration-no-important */
-}
-.local_microlearning-profile .ml-legend {
-    list-style: none;
-    display: flex;
-    flex-wrap: wrap;
-    gap: .25rem 1.25rem;
-    margin: .625rem 0 0;
-    padding: 0;
-}
-.local_microlearning-profile .ml-legend li {
-    display: flex;
-    align-items: center;
-    gap: .4rem;
-    font-size: .875rem;
-    font-variant-numeric: tabular-nums;
-}
-.local_microlearning-profile .ml-swatch {
-    display: inline-block;
-    flex: none;
-    width: .75rem;
-    height: .75rem;
-    border-radius: 3px;
-}
-.local_microlearning-profile .ml-swatch-strong { background: var(--ml-strong); }
-/* The pale "not assessed" swatch gets an outline so it shows on white. */
-.local_microlearning-profile .ml-level-not_assessed { box-shadow: inset 0 0 0 1px var(--ml-line-strong); }
-.local_microlearning-profile .ml-levelguide {
-    list-style: none;
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
-    gap: .375rem 1.25rem;
-    margin: 0;
-    padding: 0;
-    font-size: .875rem;
-    line-height: 1.45;
-}
-.local_microlearning-profile .ml-levelguide li { display: flex; align-items: baseline; flex-wrap: wrap; gap: .4rem; }
-
-/* ------------------------------------------------------------- heatmap ---- */
-/* Every cell prints its value; empty cells are hatched. */
-/* Headers never break mid-word; on a narrow screen the table scrolls sideways instead. */
-.local_microlearning-profile .ml-heatwrap { overflow-x: auto; }
-.local_microlearning-profile .ml-heatmap {
-    width: 100%;
-    border-collapse: separate;
-    border-spacing: var(--ml-gap);
-    font-variant-numeric: tabular-nums;
-}
-.local_microlearning-profile table.ml-heatmap th,
-.local_microlearning-profile table.ml-heatmap td { border: 0; }
-.local_microlearning-profile .ml-heatmap th {
-    padding: 0 .5rem 0 0;
-    background: none;
-    font-size: .8125rem;
-    font-weight: 500;
-    color: var(--ml-ink-muted);
-    text-align: start;
-}
-/* Row names wrap within a third of the table, so the values keep the room. */
-.local_microlearning-profile .ml-heatmap tbody th { width: 30%; line-height: 1.35; overflow-wrap: break-word; }
-.local_microlearning-profile .ml-heatmap thead th { padding: 0 .25rem .25rem; text-align: center; vertical-align: bottom; white-space: nowrap; }
-.local_microlearning-profile .ml-heatmap td {
-    min-width: 4.5rem;
-    padding: .375rem .25rem;
-    border-radius: .3125rem;
-    text-align: center;
-}
-.local_microlearning-profile .ml-heat-value { display: block; font-weight: 600; }
-.local_microlearning-profile .ml-heat-detail { display: block; font-size: .75rem; opacity: .9; }
-.local_microlearning-profile .ml-heat-empty {
-    background: repeating-linear-gradient(45deg, #f3f5f8, #f3f5f8 4px, #e3e8ee 4px, #e3e8ee 6px);
-    color: var(--ml-ink-muted);
-}
-
-/* ---------------------------------------------------------- meter list ---- */
-/* Name, level, one-hue bar, figure. */
-.local_microlearning-profile .ml-meters { list-style: none; margin: 0; padding: 0; }
-.local_microlearning-profile .ml-meter { padding: .625rem 0; border-bottom: 1px solid var(--ml-line); }
-.local_microlearning-profile .ml-meter:last-child { border-bottom: 0; }
-.local_microlearning-profile .ml-meter-name {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: .25rem .5rem;
-    min-width: 0;
-    line-height: 1.35;
-    overflow-wrap: anywhere;
-}
-.local_microlearning-profile .ml-levelname { margin-left: auto; font-size: .8125rem; font-weight: 600; white-space: nowrap; }
-.local_microlearning-profile .ml-meter-row { display: flex; align-items: center; gap: .75rem; margin-top: .375rem; }
-.local_microlearning-profile .ml-meter-track {
-    flex: 1;
-    height: .5rem;
-    overflow: hidden;
-    border-radius: 999px;
-    background: var(--ml-track);
-}
-.local_microlearning-profile .ml-meter-fill { height: 100%; border-radius: 999px; background: var(--ml-learner); }
-.local_microlearning-profile .ml-fill-weak { background: var(--ml-weak); }
-.local_microlearning-profile .ml-meter-figure {
-    min-width: 9rem;
-    font-size: .875rem;
-    font-variant-numeric: tabular-nums;
-    text-align: end;
-}
-.local_microlearning-profile .ml-meter-links { display: flex; flex-wrap: wrap; gap: .25rem 1rem; margin-top: .25rem; }
-
-/* ----------------------------------------------------------- unit tabs ---- */
-.local_microlearning-profile .ml-unittabs { display: flex; flex-wrap: wrap; gap: .375rem; margin: .5rem 0; }
-.local_microlearning-profile .ml-unittabs a {
+.local-microlearning .ml-jump-link {
     display: inline-flex;
     align-items: center;
-    min-height: 2rem;
-    padding: .25rem .75rem;
-    border: 1px solid var(--ml-line-strong);
-    border-radius: 999px;
-    font-size: .875rem;
-    font-weight: 500;
-    color: var(--ml-accent-strong);
+    padding: 6px 13px;
+    border-radius: 8px;
+    font-size: .88rem;
+    font-weight: 650;
+    color: var(--ml-ink-body);
     text-decoration: none;
-    font-variant-numeric: tabular-nums;
-    transition: background-color 150ms var(--ml-ease), border-color 150ms var(--ml-ease), color 150ms var(--ml-ease);
-}
-.local_microlearning-profile .ml-unittabs a.active {
-    border-color: var(--ml-accent);
-    background: var(--ml-accent);
-    color: #fff;
-}
-@media (hover: hover) {
-    .local_microlearning-profile .ml-unittabs a:not(.active):hover {
-        border-color: var(--ml-accent-line);
-        background: var(--ml-accent-tint);
-    }
-}
-
-/* -------------------------------------------------- strengths, recs ---- */
-.local_microlearning-profile .ml-strengths { list-style: none; margin: 0; padding: 0; }
-.local_microlearning-profile .ml-strengths li {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: .25rem .5rem;
-    padding: .375rem 0;
-    overflow-wrap: anywhere;
-}
-.local_microlearning-profile .ml-recs { list-style: none; display: grid; gap: .625rem; margin: 0; padding: 0; }
-.local_microlearning-profile .ml-recs li {
-    padding: .75rem .875rem;
-    border: 1px solid var(--ml-line);
-    border-radius: .625rem;
-    background: #fff;
-}
-.local_microlearning-profile .ml-rec-main { border-color: var(--ml-accent-line); background: var(--ml-accent-tint); }
-.local_microlearning-profile .ml-recs .ml-rec-remediation { border-color: var(--ml-weak-line); background: var(--ml-weak-tint); }
-.local_microlearning-profile .ml-rec-kicker {
-    margin-bottom: .25rem;
-    font-size: .8125rem;
-    font-weight: 600;
-    color: var(--ml-accent-strong);
-}
-.local_microlearning-profile .ml-rec-link {
-    display: inline-flex;
-    align-items: flex-start;
-    gap: .5rem;
-    font-weight: 600;
-    line-height: 1.35;
-    text-decoration: none;
-    overflow-wrap: anywhere;
-}
-.local_microlearning-profile .ml-rec-link .icon { flex: none; margin: .0625rem 0 0; }
-.local_microlearning-profile .ml-rec-main .ml-rec-link { font-size: 1.0625rem; }
-.local_microlearning-profile .ml-rec-reason { margin: .25rem 0 .375rem; font-size: .875rem; line-height: 1.5; }
-@media (hover: hover) {
-    .local_microlearning-profile .ml-rec-link:hover { text-decoration: underline; text-underline-offset: .2em; }
-}
-
-/* ---------------------------------------------------------------- hero ---- */
-/* A quiet tinted band behind the picture; name, level chips, progress, stats. */
-.local_microlearning-profile .ml-hero {
-    overflow: hidden;
-    border: 1px solid var(--ml-line);
-    border-radius: var(--ml-radius);
-    box-shadow: var(--ml-shadow);
-}
-.local_microlearning-profile .ml-hero-band {
-    height: 4.5rem;
-    border-bottom: 1px solid var(--ml-accent-line);
-    background: var(--ml-accent-tint);
-}
-.local_microlearning-profile .ml-hero-head {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: flex-end;
-    gap: 1rem 1.5rem;
-    margin-top: -3.25rem;
-}
-.local_microlearning-profile .ml-hero-avatar img {
-    width: 100px;
-    height: 100px;
-    border: 4px solid #fff;
-    border-radius: 50%;
-    background: #fff;
-    box-shadow: 0 1px 3px rgba(16, 24, 40, .16);
-}
-.local_microlearning-profile .ml-hero-title { flex: 1 1 16rem; min-width: 0; }
-.local_microlearning-profile .ml-hero-title h3 {
-    font-size: 1.5rem;
-    font-weight: 600;
-    line-height: 1.25;
-    letter-spacing: -.01em;
-    overflow-wrap: anywhere;
-}
-.local_microlearning-profile .ml-chips { list-style: none; display: flex; flex-wrap: wrap; gap: .375rem; margin: .625rem 0 0; padding: 0; }
-.local_microlearning-profile .ml-chip {
-    display: inline-flex;
-    align-items: center;
-    gap: .375rem;
-    padding: .1875rem .625rem;
-    border: 1px solid var(--ml-line);
-    border-radius: 999px;
-    background: #fff;
-    color: var(--ml-ink);
-    font-size: .8125rem;
-    line-height: 1.3;
-    font-variant-numeric: tabular-nums;
     white-space: nowrap;
-}
-.local_microlearning-profile .ml-chip .ml-swatch { width: .625rem; height: .625rem; border-radius: 50%; }
-.local_microlearning-profile .ml-ring {
-    --ml-deg: 0deg;
-    display: grid;
-    place-items: center;
     flex: none;
-    width: 7.5rem;
-    height: 7.5rem;
-    border-radius: 50%;
-    background: conic-gradient(var(--ml-accent) var(--ml-deg), var(--ml-track) 0);
+    transition: background-color 140ms var(--ml-ease), color 140ms var(--ml-ease);
 }
-.local_microlearning-profile .ml-ring-inner {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    width: 6rem;
-    height: 6rem;
-    border-radius: 50%;
-    background: #fff;
-    text-align: center;
-}
-.local_microlearning-profile .ml-ring-value {
-    font-size: 1.5rem;
-    font-weight: 700;
-    line-height: 1;
-    font-variant-numeric: tabular-nums;
-    color: var(--ml-ink);
-}
-.local_microlearning-profile .ml-ring-label { padding: .125rem .5rem 0; font-size: .75rem; line-height: 1.2; color: var(--ml-ink-muted); }
-.local_microlearning-profile .ml-stats {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
-    gap: .75rem;
-    margin-top: 1.25rem;
-}
-.local_microlearning-profile .ml-stat {
-    display: flex;
-    align-items: flex-start;
-    gap: .625rem;
-    min-width: 0;
-    padding: .625rem .75rem;
-    border-radius: var(--ml-radius-sm);
-    background: var(--ml-surface-sunk);
-}
-.local_microlearning-profile .ml-stat-icon .icon { margin: .125rem 0 0; font-size: 1.1rem; color: var(--ml-accent); }
-.local_microlearning-profile .ml-stat-value {
-    font-size: 1.25rem;
-    font-weight: 600;
-    line-height: 1.2;
-    font-variant-numeric: tabular-nums;
-    color: var(--ml-ink);
-}
-.local_microlearning-profile .ml-stat-label { font-size: .8125rem; color: var(--ml-ink-muted); }
-.local_microlearning-profile .ml-stat-detail { font-size: .75rem; color: var(--ml-ink-muted); font-variant-numeric: tabular-nums; }
 
-/* -------------------------------------------------------- reading guide ---- */
-.local_microlearning-profile .ml-guide {
-    border: 1px solid var(--ml-accent-line);
+/* Surface containers */
+.local-microlearning .ml-surface {
+    background: var(--ml-surface);
+    border: 1px solid var(--ml-line);
     border-radius: var(--ml-radius);
-    background: var(--ml-accent-tint);
+    padding: 22px 24px;
+    box-shadow: var(--ml-shadow);
+    min-width: 0;
+    scroll-margin-top: 124px;
 }
-.local_microlearning-profile .ml-guide summary,
-.local_microlearning-profile details.ml-section > summary { cursor: pointer; }
-.local_microlearning-profile .ml-guide ol { max-width: 75ch; line-height: 1.5; }
+.local-microlearning .ml-section-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 18px;
+}
+.local-microlearning .ml-section-title {
+    font-size: 1.2rem;
+    font-weight: 750;
+    letter-spacing: -.015em;
+    color: var(--ml-ink);
+    margin: 0;
+}
+.local-microlearning .ml-subsection-title {
+    font-size: 1.02rem;
+    font-weight: 750;
+    color: var(--ml-ink);
+    margin: 0;
+}
+.local-microlearning .ml-section-sub {
+    font-size: .9rem;
+    color: var(--ml-ink-muted);
+    margin-top: 3px;
+}
+.local-microlearning .ml-divider-top {
+    border-top: 1px solid var(--ml-line);
+}
+.local-microlearning .ml-empty {
+    font-size: .94rem;
+    color: var(--ml-ink-muted);
+}
+.local-microlearning .ml-muted {
+    color: var(--ml-ink-muted);
+    font-size: .88rem;
+}
+.local-microlearning .ml-label-inline {
+    font-size: .88rem;
+    font-weight: 600;
+    color: var(--ml-ink-body);
+}
 
-/* -------------------------------------------------------------- journey ---- */
-/* One row per unit: number, name, bar of tried vs ahead, figure. */
-.local_microlearning-profile .ml-journey { list-style: none; margin: 0; padding: 0; }
-.local_microlearning-profile .ml-journey li {
-    display: grid;
-    grid-template-columns: minmax(10rem, 18rem) minmax(0, 1fr) 9rem;
+/* Strict Chart.js containment (zero horizontal/vertical overflow) */
+.local-microlearning .ml-chart-box {
+    position: relative;
+    width: 100%;
+    max-width: 100%;
+    overflow: hidden;
+}
+.local-microlearning .ml-chart-box-sm {
+    max-width: 560px;
+}
+.local-microlearning .ml-chart-box .chart-area,
+.local-microlearning .ml-chart-box .chart-image {
+    width: 100% !important;
+    max-width: 100% !important;
+    overflow-x: auto;
+}
+.local-microlearning .ml-chart-box canvas {
+    max-width: 100% !important;
+}
+
+/* Semantic dots & pills */
+.local-microlearning .ml-dot,
+.local-microlearning .ml-skill-dot {
+    display: inline-block;
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    flex: none;
+}
+.local-microlearning .ml-dot-strong { background: var(--ml-strong); }
+.local-microlearning .ml-dot-developing { background: var(--ml-developing); }
+.local-microlearning .ml-dot-weak { background: var(--ml-weak); }
+.local-microlearning .ml-dot-started { background: var(--ml-started); }
+.local-microlearning .ml-dot-not_assessed { background: var(--ml-untried); border: 1px solid var(--ml-line-strong); }
+
+.local-microlearning .ml-level-strong { background: var(--ml-strong); }
+.local-microlearning .ml-level-developing { background: var(--ml-developing); }
+.local-microlearning .ml-level-weak { background: var(--ml-weak); }
+.local-microlearning .ml-level-started { background: var(--ml-started); }
+.local-microlearning .ml-level-not_assessed { background: var(--ml-untried); }
+
+.local-microlearning .ml-pill-badge {
+    display: inline-flex;
     align-items: center;
-    gap: .375rem 1rem;
-    padding: .5rem 0;
+    gap: 6px;
+    padding: 4px 11px;
+    border-radius: 999px;
+    font-size: .82rem;
+    font-weight: 700;
+    line-height: 1.35;
+    white-space: nowrap;
+    border: 1px solid transparent;
+}
+.local-microlearning .ml-pill-tone-success { background: var(--ml-success-tint); color: var(--ml-success-strong); border-color: var(--ml-success-line); }
+.local-microlearning .ml-pill-tone-info { background: var(--ml-accent-tint); color: var(--ml-accent-strong); border-color: var(--ml-accent-line); }
+.local-microlearning .ml-pill-tone-danger { background: var(--ml-weak-tint); color: var(--ml-weak-strong); border-color: var(--ml-weak-line); }
+.local-microlearning .ml-pill-tone-neutral { background: var(--ml-subtle-2); color: var(--ml-ink-body); border-color: var(--ml-line-strong); }
+
+.local-microlearning .ml-status-pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 3px 10px;
+    border-radius: 999px;
+    font-size: .82rem;
+    font-weight: 700;
+    white-space: nowrap;
+    border: 1px solid transparent;
+}
+.local-microlearning .ml-status-strong { background: var(--ml-accent-tint); color: var(--ml-accent-strong); border-color: var(--ml-accent-line); }
+.local-microlearning .ml-status-developing { background: #e8f3ff; color: #12457e; border-color: #bdd8f7; }
+.local-microlearning .ml-status-weak { background: var(--ml-weak-tint); color: var(--ml-weak-strong); border-color: var(--ml-weak-line); }
+.local-microlearning .ml-status-started { background: var(--ml-subtle-2); color: var(--ml-ink-body); border-color: var(--ml-line-strong); }
+.local-microlearning .ml-status-not_assessed { background: var(--ml-subtle); color: var(--ml-ink-muted); border-color: var(--ml-line); }
+
+/* Profile Header & KPI Strip */
+.local-microlearning .ml-profile-top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 18px;
+    padding-bottom: 18px;
     border-bottom: 1px solid var(--ml-line);
 }
-.local_microlearning-profile .ml-journey li:last-child { border-bottom: 0; }
-.local_microlearning-profile .ml-journey-name {
+.local-microlearning .ml-profile-id {
     display: flex;
     align-items: center;
-    gap: .5rem;
+    gap: 16px;
     min-width: 0;
-    font-weight: 600;
-    line-height: 1.3;
-    overflow-wrap: anywhere;
 }
-.local_microlearning-profile .ml-journey-num {
-    display: grid;
-    place-items: center;
-    flex: none;
-    width: 1.625rem;
-    height: 1.625rem;
-    border-radius: 50%;
-    background: var(--ml-accent);
-    color: #fff;
-    font-size: .8125rem;
-    font-variant-numeric: tabular-nums;
+.local-microlearning .ml-avatar-wrap img {
+    width: 60px;
+    height: 60px;
+    border-radius: 14px;
+    object-fit: cover;
+    outline: 1px solid rgba(0, 0, 0, .09);
+    outline-offset: -1px;
 }
-.local_microlearning-profile .ml-journey-ahead .ml-journey-num {
-    box-shadow: inset 0 0 0 1px var(--ml-line-strong);
-    background: var(--ml-surface-sunk);
+.local-microlearning .ml-profile-meta { min-width: 0; }
+.local-microlearning .ml-profile-name {
+    font-size: 1.42rem;
+    font-weight: 800;
+    letter-spacing: -.02em;
+    color: var(--ml-ink);
+    line-height: 1.25;
+}
+.local-microlearning .ml-profile-sub {
+    font-size: .9rem;
     color: var(--ml-ink-muted);
+    margin-top: 3px;
 }
-.local_microlearning-profile .ml-journey-ahead .ml-journey-name { font-weight: 500; color: var(--ml-ink-muted); }
-.local_microlearning-profile .ml-journey-done { color: var(--ml-next); }
-.local_microlearning-profile .ml-journey-bar {
-    display: flex;
-    gap: var(--ml-gap);
-    height: .75rem;
-    overflow: hidden;
+.local-microlearning .ml-progress-block {
+    min-width: 240px;
+    flex: 0 1 300px;
+}
+.local-microlearning .ml-progress-label {
+    font-size: .88rem;
+    font-weight: 650;
+    color: var(--ml-ink-body);
+}
+.local-microlearning .ml-progress-pct {
+    font-size: 1.2rem;
+    font-weight: 800;
+    color: var(--ml-accent-strong);
+}
+.local-microlearning .ml-bar-track {
+    height: 11px;
     border-radius: 999px;
-    background: var(--ml-track);
+    background: var(--ml-subtle-2);
+    overflow: hidden;
 }
-.local_microlearning-profile .ml-journey-bar span { min-width: 3px; }
-.local_microlearning-profile .ml-journey-figure {
-    font-size: .875rem;
-    font-variant-numeric: tabular-nums;
-    text-align: end;
+.local-microlearning .ml-bar-fill {
+    height: 100%;
+    border-radius: 999px;
+    background: var(--ml-accent);
+    transition: width 240ms var(--ml-ease);
+}
+.local-microlearning .ml-bar-fill.is-met { background: var(--ml-success); }
+
+.local-microlearning .ml-kpi-strip {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));
+    gap: 14px;
+    padding: 18px 0;
+}
+.local-microlearning .ml-kpi-strip-top { padding-top: 0; }
+.local-microlearning .ml-kpi-cell {
+    background: var(--ml-subtle);
+    border: 1px solid var(--ml-line);
+    border-radius: 11px;
+    padding: 14px 16px;
+}
+.local-microlearning .ml-kpi-cell.ml-kpi-accent {
+    background: var(--ml-accent-tint);
+    border-color: var(--ml-accent-line);
+}
+.local-microlearning .ml-kpi-cell.ml-kpi-warn {
+    background: var(--ml-warn-tint);
+    border-color: var(--ml-warn-line);
+}
+.local-microlearning .ml-kpi-cell.ml-kpi-danger {
+    background: var(--ml-weak-tint);
+    border-color: var(--ml-weak-line);
+}
+.local-microlearning .ml-kpi-value {
+    font-size: 1.65rem;
+    font-weight: 800;
+    letter-spacing: -.02em;
+    line-height: 1.15;
+    color: var(--ml-ink);
+}
+.local-microlearning .ml-kpi-label {
+    font-size: .9rem;
+    font-weight: 700;
+    color: var(--ml-ink-body);
+    margin-top: 4px;
+}
+.local-microlearning .ml-kpi-sub {
+    font-size: .82rem;
+    color: var(--ml-ink-muted);
+    margin-top: 3px;
+}
+
+/* Segmented bar + clickable level pills */
+.local-microlearning .ml-mastery-strip {
+    padding-top: 14px;
+    border-top: 1px solid var(--ml-line);
+}
+.local-microlearning .ml-segmented-bar {
+    display: flex;
+    height: 11px;
+    border-radius: 999px;
+    overflow: hidden;
+    background: var(--ml-subtle-2);
+    gap: 1px;
+}
+.local-microlearning .ml-segmented-bar-sm {
+    height: 8px;
+    min-width: 100px;
+}
+.local-microlearning .ml-seg { display: block; height: 100%; }
+.local-microlearning .ml-level-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 12px;
+}
+.local-microlearning .ml-level-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 5px 12px;
+    border-radius: 999px;
+    background: var(--ml-subtle);
+    border: 1px solid var(--ml-line-strong);
+    font-size: .86rem;
+    color: var(--ml-ink-body);
+    cursor: pointer;
+    transition: background-color 140ms var(--ml-ease), border-color 140ms var(--ml-ease);
+}
+.local-microlearning .ml-level-chip-static { cursor: default; }
+
+/* Next steps list */
+.local-microlearning .ml-rec-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+.local-microlearning .ml-rec-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 14px 16px;
+    border-radius: 12px;
+    border: 1px solid var(--ml-line);
+    background: var(--ml-surface);
+}
+.local-microlearning .ml-rec-row-main {
+    background: linear-gradient(180deg, var(--ml-accent-tint) 0%, #ffffff 75%);
+    border-color: var(--ml-accent-line);
+}
+.local-microlearning .ml-rec-row.ml-tone-revise {
+    background: var(--ml-weak-tint);
+    border-color: var(--ml-weak-line);
+}
+.local-microlearning .ml-rec-body { min-width: 0; flex: 1; }
+.local-microlearning .ml-rec-tags {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 6px;
+}
+.local-microlearning .ml-tag {
+    display: inline-flex;
+    align-items: center;
+    padding: 3px 10px;
+    border-radius: 999px;
+    font-size: .8rem;
+    font-weight: 700;
+    border: 1px solid transparent;
+}
+.local-microlearning .ml-tag-forward { background: var(--ml-accent-tint); color: var(--ml-accent-strong); border-color: var(--ml-accent-line); }
+.local-microlearning .ml-tag-revise { background: var(--ml-weak-tint); color: var(--ml-weak-strong); border-color: var(--ml-weak-line); }
+.local-microlearning .ml-tag-prep { background: var(--ml-warn-tint); color: var(--ml-warn); border-color: var(--ml-warn-line); }
+.local-microlearning .ml-tag-challenge { background: var(--ml-success-tint); color: var(--ml-success-strong); border-color: var(--ml-success-line); }
+.local-microlearning .ml-tag-placement { background: var(--ml-purple-tint); color: var(--ml-purple); border-color: var(--ml-purple-line); }
+.local-microlearning .ml-basis-chip {
+    font-size: .82rem;
+    color: var(--ml-ink-muted);
+    font-weight: 600;
+}
+.local-microlearning .ml-rec-title {
+    display: block;
+    font-size: 1.04rem;
+    font-weight: 750;
+    color: var(--ml-ink);
+    text-decoration: none;
+    line-height: 1.35;
+}
+.local-microlearning .ml-rec-reason {
+    font-size: .92rem;
+    color: var(--ml-ink-body);
+    margin-top: 4px;
+    line-height: 1.5;
+}
+.local-microlearning .ml-reason-why {
+    display: block;
+}
+.local-microlearning .ml-reason-act {
+    display: block;
+    margin-top: 3px;
     color: var(--ml-ink-muted);
 }
+.local-microlearning .ml-inline-ref {
+    color: var(--ml-accent-strong);
+    font-weight: 700;
+    text-decoration: underline;
+    text-decoration-thickness: 1.5px;
+    text-underline-offset: .18em;
+}
+.local-microlearning .ml-rec-evidence {
+    font-size: .8rem;
+    color: var(--ml-ink-muted);
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    margin-top: 6px;
+}
+.local-microlearning .ml-rec-go {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 14px;
+    border-radius: 9px;
+    font-size: .88rem;
+    font-weight: 700;
+    text-decoration: none;
+    white-space: nowrap;
+    flex: none;
+    background: var(--ml-subtle);
+    border: 1px solid var(--ml-line-strong);
+    color: var(--ml-ink);
+}
+.local-microlearning .ml-rec-go-primary {
+    background: var(--ml-accent);
+    border-color: var(--ml-accent);
+    color: #ffffff;
+}
+.local-microlearning .ml-rec-go svg { width: 15px; height: 15px; }
 
-/* ------------------------------------------- group page: filters, table ---- */
-.local_microlearning-profile .ml-pills .nav-link,
-.ml-filterbar .ml-pills .nav-link { padding: .3rem .8rem; border-radius: 999px; }
-.ml-filterbar .ml-pills { margin: 0; }
-.local_microlearning-profile .ml-learnertable td { vertical-align: middle; }
-.local_microlearning-profile .ml-learnercell { white-space: nowrap; }
-.local_microlearning-profile .ml-learnercell img { margin-right: .375rem; border-radius: 50%; }
-.local_microlearning-profile .ml-minibar-cell { min-width: 10rem; }
-.local_microlearning-profile .ml-minibar { display: flex; gap: var(--ml-gap); height: .625rem; }
-.local_microlearning-profile .ml-minibar span { min-width: 2px; }
-.local_microlearning-profile .ml-minibar span:first-child { border-radius: 999px 0 0 999px; }
-.local_microlearning-profile .ml-minibar span:last-child { border-radius: 0 999px 999px 0; }
-.local_microlearning-profile .ml-minibar span:only-child { border-radius: 999px; }
-.local_microlearning-profile .ml-dot {
+/* Weak Topics Grid & Strengths */
+.local-microlearning .ml-weak-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 10px;
+}
+.local-microlearning .ml-weak-card {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 14px;
+    border-radius: 10px;
+    background: var(--ml-weak-tint);
+    border: 1px solid var(--ml-weak-line);
+}
+.local-microlearning .ml-weak-card-est {
+    background: var(--ml-warn-tint);
+    border-color: var(--ml-warn-line);
+}
+.local-microlearning .ml-weak-card-main { min-width: 0; flex: 1; }
+.local-microlearning .ml-focus-title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: .95rem;
+    font-weight: 700;
+    color: var(--ml-ink);
+    line-height: 1.35;
+}
+.local-microlearning .ml-focus-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    font-size: .84rem;
+    color: var(--ml-ink-body);
+    margin-top: 4px;
+}
+.local-microlearning .ml-focus-actions {
+    display: flex;
+    gap: 6px;
+    flex: none;
+}
+.local-microlearning .ml-btn-xs {
+    display: inline-flex;
+    align-items: center;
+    padding: 5px 11px;
+    border-radius: 8px;
+    font-size: .83rem;
+    font-weight: 700;
+    text-decoration: none;
+    color: var(--ml-ink);
+    background: #ffffff;
+    border: 1px solid var(--ml-line-strong);
+    white-space: nowrap;
+}
+.local-microlearning .ml-btn-xs-accent {
+    background: var(--ml-accent-tint);
+    border-color: var(--ml-accent-line);
+    color: var(--ml-accent-strong);
+}
+.local-microlearning .ml-link-btn {
+    background: none;
+    border: 0;
+    padding: 3px 6px;
+    font-size: .88rem;
+    font-weight: 700;
+    color: var(--ml-accent-strong);
+    cursor: pointer;
+}
+.local-microlearning .ml-good-state {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 13px 15px;
+    border-radius: 10px;
+    background: var(--ml-success-tint);
+    border: 1px solid var(--ml-success-line);
+    color: var(--ml-success-strong);
+    font-size: .94rem;
+    font-weight: 650;
+}
+.local-microlearning .ml-good-state svg { width: 20px; height: 20px; flex: none; }
+
+.local-microlearning .ml-early-summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    padding: 10px 14px;
+    border-radius: 9px;
+    background: var(--ml-warning-tint, #fffbeb);
+    border: 1px solid var(--ml-warning-line, #fde68a);
+    color: var(--ml-ink-2);
+    font-size: .9rem;
+}
+
+.local-microlearning .ml-strength-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+.local-microlearning .ml-strength-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 5px 12px;
+    border-radius: 999px;
+    background: var(--ml-success-tint);
+    border: 1px solid var(--ml-success-line);
+    font-size: .84rem;
+    color: var(--ml-success-strong);
+}
+.local-microlearning .ml-strength-name { font-weight: 650; }
+.local-microlearning .ml-strength-score { font-weight: 800; }
+
+/* Skill Knowledge Profile Grid (Dual Estimated vs Observed Bars) */
+.local-microlearning .ml-skill-profile-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+    gap: 14px;
+}
+.local-microlearning .ml-skill-card {
+    text-align: start;
+    background: var(--ml-subtle);
+    border: 1px solid var(--ml-line);
+    border-radius: 11px;
+    padding: 14px 16px;
+    cursor: pointer;
+    transition: background-color 140ms var(--ml-ease), border-color 140ms var(--ml-ease);
+}
+.local-microlearning .ml-skill-card-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 10px;
+}
+.local-microlearning .ml-skill-card-name {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 1rem;
+    font-weight: 750;
+    color: var(--ml-ink);
+}
+.local-microlearning .ml-skill-card-tried {
+    font-size: .82rem;
+    font-weight: 600;
+    color: var(--ml-ink-muted);
+}
+.local-microlearning .ml-dual-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    font-size: .84rem;
+    margin-bottom: 4px;
+}
+.local-microlearning .ml-dual-label { color: var(--ml-ink-body); }
+.local-microlearning .ml-dual-val { color: var(--ml-ink); font-weight: 800; }
+.local-microlearning .ml-skill-track {
+    height: 8px;
+    border-radius: 999px;
+    background: var(--ml-subtle-2);
+    overflow: hidden;
+}
+.local-microlearning .ml-skill-fill { height: 100%; border-radius: 999px; }
+.local-microlearning .ml-skill-fill-obs { background: var(--ml-ink-body); opacity: .7; }
+.local-microlearning .ml-skill-card-foot {
+    display: flex;
+    justify-content: space-between;
+    font-size: .82rem;
+    color: var(--ml-ink-muted);
+    margin-top: 10px;
+    padding-top: 8px;
+    border-top: 1px solid var(--ml-line);
+}
+.local-microlearning .ml-skill-weak { color: var(--ml-weak-strong); font-weight: 750; }
+
+/* Unit Journey Grid */
+.local-microlearning .ml-journey-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 10px;
+}
+.local-microlearning .ml-journey-btn {
+    width: 100%;
+    text-align: start;
+    background: var(--ml-subtle);
+    border: 1px solid var(--ml-line);
+    border-radius: 10px;
+    padding: 11px 14px;
+    cursor: pointer;
+    transition: background-color 140ms var(--ml-ease), border-color 140ms var(--ml-ease);
+}
+.local-microlearning .ml-journey-row-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 10px;
+    margin-bottom: 7px;
+}
+.local-microlearning .ml-journey-name {
+    font-size: .92rem;
+    font-weight: 700;
+    color: var(--ml-ink);
+}
+.local-microlearning .ml-journey-fig {
+    font-size: .82rem;
+    color: var(--ml-ink-muted);
+    white-space: nowrap;
+}
+.local-microlearning .ml-journey-track {
+    display: flex;
+    height: 9px;
+    border-radius: 999px;
+    overflow: hidden;
+    background: var(--ml-untried);
+    gap: 1px;
+}
+
+/* Paginated Topic / KC Explorer */
+.local-microlearning .ml-explorer-search { min-width: 220px; }
+.local-microlearning .ml-explorer-controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+}
+.local-microlearning .ml-explorer-controls .form-select,
+.local-microlearning .ml-explorer-controls .form-control {
+    width: auto;
+    min-width: 190px;
+}
+.local-microlearning .ml-filter-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+    margin-bottom: 10px;
+}
+.local-microlearning .ml-filter-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 13px;
+    border-radius: 999px;
+    font-size: .86rem;
+    font-weight: 650;
+    background: var(--ml-subtle);
+    border: 1px solid var(--ml-line-strong);
+    color: var(--ml-ink-body);
+    cursor: pointer;
+    transition: background-color 140ms var(--ml-ease), border-color 140ms var(--ml-ease), color 140ms var(--ml-ease);
+}
+.local-microlearning .ml-filter-pill.is-active {
+    background: var(--ml-accent);
+    border-color: var(--ml-accent);
+    color: #ffffff;
+}
+.local-microlearning .ml-filter-pill-danger {
+    color: var(--ml-weak-strong);
+    border-color: var(--ml-weak-line);
+    background: var(--ml-weak-tint);
+}
+.local-microlearning .ml-filter-pill-danger.is-active {
+    background: var(--ml-weak);
+    border-color: var(--ml-weak);
+    color: #ffffff;
+}
+.local-microlearning .ml-pill-warn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 20px;
+    height: 20px;
+    padding: 0 6px;
+    border-radius: 999px;
+    font-size: .74rem;
+    font-weight: 800;
+    background: var(--ml-weak);
+    color: #ffffff;
+}
+.local-microlearning .ml-filter-pill.is-active .ml-pill-warn {
+    background: rgba(255, 255, 255, .28);
+    color: #ffffff;
+}
+.local-microlearning .ml-filter-subrow {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 10px;
+    padding-bottom: 14px;
+    margin-bottom: 14px;
+    border-bottom: 1px solid var(--ml-line);
+}
+.local-microlearning .ml-chip-group { display: flex; flex-wrap: wrap; gap: 6px; }
+.local-microlearning .ml-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 11px;
+    border-radius: 8px;
+    font-size: .84rem;
+    font-weight: 600;
+    background: #ffffff;
+    border: 1px solid var(--ml-line-strong);
+    color: var(--ml-ink-body);
+    cursor: pointer;
+}
+.local-microlearning .ml-chip.is-active {
+    background: var(--ml-accent-tint);
+    border-color: var(--ml-accent);
+    color: var(--ml-accent-strong);
+    font-weight: 750;
+}
+
+/* Student Topic Rows */
+.local-microlearning .ml-topic-grid { display: flex; flex-direction: column; gap: 8px; }
+.local-microlearning .ml-topic-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1.9fr) auto auto minmax(160px, 1fr) auto;
+    align-items: center;
+    gap: 14px;
+    padding: 12px 14px;
+    border-radius: 10px;
+    border: 1px solid var(--ml-line);
+    background: var(--ml-surface);
+}
+.local-microlearning .ml-topic-row[hidden] { display: none; }
+.local-microlearning .ml-topic-main { min-width: 0; }
+.local-microlearning .ml-topic-title-line {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: .96rem;
+    font-weight: 700;
+    color: var(--ml-ink);
+}
+.local-microlearning .ml-topic-name { overflow-wrap: anywhere; }
+.local-microlearning .ml-topic-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 7px;
+    font-size: .83rem;
+    color: var(--ml-ink-muted);
+    margin-top: 3px;
+}
+.local-microlearning .ml-unit-tag {
     display: inline-block;
-    width: .5rem;
-    height: .5rem;
-    margin-right: .25rem;
+    padding: 1px 7px;
+    border-radius: 6px;
+    background: var(--ml-subtle-2);
+    color: var(--ml-ink);
+    font-weight: 700;
+}
+.local-microlearning .ml-kc-id {
+    font-size: .78rem;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    color: var(--ml-ink-body);
+    background: var(--ml-subtle-2);
+    padding: 2px 7px;
+    border-radius: 6px;
+    white-space: nowrap;
+}
+.local-microlearning .ml-topic-est {
+    text-align: end;
+    white-space: nowrap;
+}
+.local-microlearning .ml-est-label {
+    display: block;
+    font-size: .76rem;
+    font-weight: 600;
+    color: var(--ml-ink-muted);
+}
+.local-microlearning .ml-est-val {
+    font-size: .96rem;
+    font-weight: 800;
+    color: var(--ml-accent-strong);
+}
+.local-microlearning .ml-topic-meter {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+}
+.local-microlearning .ml-mini-bar {
+    flex: 1;
+    height: 8px;
+    min-width: 60px;
+    border-radius: 999px;
+    background: var(--ml-subtle-2);
+    overflow: hidden;
+}
+.local-microlearning .ml-mini-bar > span { display: block; height: 100%; border-radius: 999px; }
+.local-microlearning .ml-mini-bar-full { width: 100%; }
+.local-microlearning .ml-topic-score { font-size: .86rem; color: var(--ml-ink-muted); white-space: nowrap; }
+.local-microlearning .ml-topic-score strong { color: var(--ml-ink); }
+.local-microlearning .ml-topic-untried { font-size: .84rem; color: var(--ml-ink-muted); }
+.local-microlearning .ml-topic-links { display: flex; gap: 6px; justify-content: flex-end; }
+
+/* Pagination Bar */
+.local-microlearning .ml-pager {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding-top: 14px;
+    margin-top: 14px;
+    border-top: 1px solid var(--ml-line);
+}
+.local-microlearning .ml-pager[hidden] { display: none; }
+.local-microlearning .ml-pager-info {
+    font-size: .88rem;
+    font-weight: 650;
+    color: var(--ml-ink-body);
+}
+
+/* Teacher KC Expandable Explorer */
+.local-microlearning .ml-kc-list { display: flex; flex-direction: column; gap: 8px; }
+.local-microlearning .ml-kc-item {
+    border: 1px solid var(--ml-line);
+    border-radius: 10px;
+    background: var(--ml-surface);
+    overflow: hidden;
+}
+.local-microlearning .ml-kc-item[hidden] { display: none; }
+.local-microlearning .ml-kc-item[open] {
+    border-color: var(--ml-accent);
+    box-shadow: 0 2px 10px -4px rgba(28, 92, 171, .18);
+}
+.local-microlearning .ml-kc-summary {
+    display: grid;
+    grid-template-columns: minmax(0, 1.9fr) auto minmax(110px, .7fr) auto;
+    align-items: center;
+    gap: 14px;
+    padding: 12px 15px;
+    cursor: pointer;
+    list-style: none;
+}
+.local-microlearning .ml-kc-summary::-webkit-details-marker { display: none; }
+.local-microlearning .ml-kc-metrics { display: flex; align-items: center; gap: 8px; justify-content: flex-end; }
+.local-microlearning .ml-kc-acc { font-size: .96rem; font-weight: 800; color: var(--ml-ink); min-width: 44px; text-align: end; }
+.local-microlearning .ml-kc-drawer {
+    padding: 14px 16px;
+    border-top: 1px solid var(--ml-line);
+    background: var(--ml-subtle);
+}
+.local-microlearning .ml-kc-breakdown {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+    font-size: .88rem;
+    color: var(--ml-ink-body);
+    margin-bottom: 12px;
+}
+.local-microlearning .ml-kc-breakdown > span { display: inline-flex; align-items: center; gap: 7px; }
+.local-microlearning .ml-kc-struggling-label { font-size: .84rem; font-weight: 700; color: var(--ml-ink-body); margin-bottom: 8px; }
+.local-microlearning .ml-struggling-chips { display: flex; flex-wrap: wrap; gap: 7px; }
+.local-microlearning .ml-student-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 5px 11px;
+    border-radius: 8px;
+    background: #ffffff;
+    border: 1px solid var(--ml-weak-line);
+    font-size: .86rem;
+    text-decoration: none;
+    color: var(--ml-ink);
+}
+.local-microlearning .ml-student-chip-name { font-weight: 700; }
+.local-microlearning .ml-student-chip-score { color: var(--ml-weak-strong); font-weight: 750; }
+.local-microlearning .ml-more-pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 5px 10px;
+    border-radius: 8px;
+    font-size: .82rem;
+    font-weight: 650;
+    background: var(--ml-subtle-2);
+    color: var(--ml-ink-body);
+}
+
+/* Hardest topic quick-jump cards */
+.local-microlearning .ml-hardest-btn {
+    width: 100%;
+    text-align: start;
+    background: var(--ml-subtle);
+    border: 1px solid var(--ml-line);
+    border-radius: 10px;
+    padding: 12px 14px;
+    cursor: pointer;
+    transition: background-color 140ms var(--ml-ease), border-color 140ms var(--ml-ease);
+}
+.local-microlearning .ml-hardest-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 10px;
+}
+.local-microlearning .ml-hardest-sub {
+    display: flex;
+    justify-content: space-between;
+    font-size: .84rem;
+    color: var(--ml-ink-muted);
+    margin-top: 4px;
+}
+
+/* Heatmap */
+.local-microlearning .ml-heatmap th,
+.local-microlearning .ml-heatmap td { vertical-align: middle; border-color: var(--ml-line); }
+.local-microlearning .ml-heatmap thead th {
+    font-size: .88rem;
+    font-weight: 750;
+    color: var(--ml-ink);
+    white-space: nowrap;
+}
+.local-microlearning .ml-heatmap tbody th {
+    font-size: .9rem;
+    font-weight: 700;
+    color: var(--ml-ink);
+    width: 28%;
+}
+.local-microlearning .ml-heat-cell {
+    text-align: center;
+    border-radius: 6px;
+    cursor: pointer;
+    padding: 8px 6px;
+    transition: opacity 140ms var(--ml-ease);
+}
+.local-microlearning .ml-heat-empty {
+    background: repeating-linear-gradient(-45deg, #f8fafc, #f8fafc 4px, #e9eff5 4px, #e9eff5 8px);
+    color: var(--ml-ink-muted);
+}
+.local-microlearning .ml-heat-val { display: block; font-size: .92rem; font-weight: 800; line-height: 1.2; }
+.local-microlearning .ml-heat-det { display: block; font-size: .78rem; opacity: .92; }
+.local-microlearning .ml-ramp-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    font-size: .84rem;
+    color: var(--ml-ink-body);
+}
+.local-microlearning .ml-ramp-legend i {
+    display: inline-block;
+    width: 12px;
+    height: 12px;
+    border-radius: 3px;
+    vertical-align: -1px;
+    margin-inline-end: 5px;
+}
+
+/* Learner roster */
+.local-microlearning .ml-listbar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.local-microlearning .ml-listbar-search { min-width: 220px; flex: 1 1 240px; max-width: 340px; }
+.local-microlearning .ml-learner-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    font-weight: 700;
+    color: var(--ml-ink);
+    text-decoration: none;
+}
+.local-microlearning .ml-learner-link img { border-radius: 50%; }
+.local-microlearning .ml-cellmeter { display: flex; align-items: center; gap: 8px; min-width: 120px; }
+.local-microlearning .ml-cellmeter > span:last-child { white-space: nowrap; font-weight: 700; font-size: .88rem; }
+
+/* Key-value list */
+.local-microlearning .ml-dl {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));
+    gap: 10px;
+}
+.local-microlearning .ml-dl-row {
+    background: var(--ml-subtle);
+    border: 1px solid var(--ml-line);
+    border-radius: 9px;
+    padding: 10px 12px;
+}
+.local-microlearning .ml-dl-row dt { font-size: .82rem; font-weight: 650; color: var(--ml-ink-muted); }
+.local-microlearning .ml-dl-row dd { font-size: 1rem; font-weight: 750; color: var(--ml-ink); margin: 3px 0 0; }
+
+/* ===== Engine Admin Dashboards ===== */
+.local-microlearning .ml-engine-banner {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding-bottom: 18px;
+    border-bottom: 1px solid var(--ml-line);
+}
+.local-microlearning .ml-engine-status-id { display: flex; align-items: center; gap: 14px; }
+.local-microlearning .ml-status-beacon { width: 15px; height: 15px; border-radius: 50%; flex: none; }
+.local-microlearning .ml-status-beacon.is-online { background: var(--ml-success); box-shadow: 0 0 0 5px var(--ml-success-tint); }
+.local-microlearning .ml-status-beacon.is-offline { background: var(--ml-weak); box-shadow: 0 0 0 5px var(--ml-weak-tint); }
+.local-microlearning .ml-engine-banner-title { font-size: 1.32rem; font-weight: 800; color: var(--ml-ink); }
+
+.local-microlearning .ml-add-course-form {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+.local-microlearning .ml-add-course-form .form-select { width: auto; max-width: 300px; }
+
+.local-microlearning .ml-course-cards { display: flex; flex-direction: column; gap: 14px; }
+.local-microlearning .ml-course-card {
+    border: 1px solid var(--ml-line);
+    border-radius: 12px;
+    padding: 18px;
+    background: var(--ml-subtle);
+}
+.local-microlearning .ml-course-card-deleted {
+    background: var(--ml-weak-tint);
+    border-color: var(--ml-weak-line);
+}
+.local-microlearning .ml-course-card-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+}
+.local-microlearning .ml-course-card:not(.ml-course-card-deleted) .ml-course-card-head {
+    padding-bottom: 14px;
+    border-bottom: 1px solid var(--ml-line);
+    margin-bottom: 14px;
+}
+.local-microlearning .ml-course-card-title { font-size: 1.12rem; font-weight: 800; color: var(--ml-ink); text-decoration: none; }
+.local-microlearning .ml-course-card-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.local-microlearning .ml-course-telemetry {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 12px 18px;
+    font-size: .9rem;
+}
+.local-microlearning .ml-tel-label {
+    display: block;
+    font-size: .8rem;
+    font-weight: 650;
+    color: var(--ml-ink-muted);
+    margin-bottom: 2px;
+}
+
+/* Engine Course Top Toolbar & Population Switcher */
+.local-microlearning .ml-engine-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+}
+.local-microlearning .ml-pop-switcher {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    padding: 4px;
+    background: var(--ml-subtle-2);
+    border: 1px solid var(--ml-line-strong);
+    border-radius: 12px;
+}
+.local-microlearning .ml-pop-tab {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 14px;
+    border-radius: 9px;
+    font-size: .9rem;
+    font-weight: 700;
+    color: var(--ml-ink-body);
+    text-decoration: none;
+    transition: background-color 140ms var(--ml-ease), color 140ms var(--ml-ease);
+}
+.local-microlearning .ml-pop-tab.is-active {
+    background: #ffffff;
+    color: var(--ml-accent-strong);
+    box-shadow: 0 1px 3px rgba(15, 23, 42, .12);
+}
+.local-microlearning .ml-pop-meta {
+    font-size: .78rem;
+    font-weight: 650;
+    color: var(--ml-ink-muted);
+    padding: 1px 7px;
+    border-radius: 999px;
+    background: var(--ml-subtle);
+}
+.local-microlearning .ml-pop-tab.is-active .ml-pop-meta {
+    background: var(--ml-accent-tint);
+    color: var(--ml-accent-strong);
+}
+
+/* Stepper & Readiness Grid */
+.local-microlearning .ml-stepper {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 12px;
+}
+.local-microlearning .ml-step {
+    border: 1px solid var(--ml-line);
+    border-radius: 11px;
+    padding: 14px 16px;
+    background: var(--ml-subtle);
+}
+.local-microlearning .ml-step.is-current { background: var(--ml-accent-tint); border-color: var(--ml-accent); }
+.local-microlearning .ml-step.is-done { background: var(--ml-success-tint); border-color: var(--ml-success-line); }
+.local-microlearning .ml-step-head { display: flex; align-items: center; gap: 9px; margin-bottom: 7px; }
+.local-microlearning .ml-step-num {
+    width: 24px;
+    height: 24px;
     border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: .82rem;
+    font-weight: 800;
+    background: var(--ml-subtle-2);
+    color: var(--ml-ink-body);
+    flex: none;
 }
-.local_microlearning-profile .ml-dot-weak { background: var(--ml-weak); }
-.local_microlearning-profile .ml-dot-strong { background: var(--ml-strong); }
-.local_microlearning-profile table.ml-learnertable td.ml-cellmeter-cell { min-width: 9rem; }
-.local_microlearning-profile .ml-cellmeter { display: flex; align-items: center; gap: .5rem; }
-.local_microlearning-profile .ml-cellmeter span { white-space: nowrap; }
-.local_microlearning-profile .ml-cellmeter .ml-meter-track { flex: 1; min-width: 4rem; }
+.local-microlearning .ml-step.is-current .ml-step-num { background: var(--ml-accent); color: #ffffff; }
+.local-microlearning .ml-step.is-done .ml-step-num { background: var(--ml-success); color: #ffffff; }
+.local-microlearning .ml-step-title { font-size: .94rem; font-weight: 750; color: var(--ml-ink); }
+.local-microlearning .ml-step-badge { margin-inline-start: auto; font-size: .78rem; font-weight: 700; color: var(--ml-ink-body); white-space: nowrap; }
+.local-microlearning .ml-step-desc { font-size: .86rem; color: var(--ml-ink-body); line-height: 1.48; }
 
-/* -------------------------------------------------------- engine pages ---- */
-.local_microlearning-engine .ml-card .table { margin-bottom: 0; }
-.local_microlearning-engine .ml-card .table th { font-weight: 600; }
+.local-microlearning .ml-readiness-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+    gap: 14px;
+}
+.local-microlearning .ml-meter-card {
+    background: var(--ml-subtle);
+    border: 1px solid var(--ml-line);
+    border-radius: 10px;
+    padding: 12px 14px;
+}
+.local-microlearning .ml-meter-head {
+    display: flex;
+    justify-content: space-between;
+    font-size: .9rem;
+    color: var(--ml-ink-body);
+    margin-bottom: 7px;
+}
+.local-microlearning .ml-blocked-box,
+.local-microlearning .ml-empty-box {
+    padding: 14px 16px;
+    border-radius: 10px;
+    background: var(--ml-subtle);
+    border: 1px solid var(--ml-line-strong);
+    font-size: .92rem;
+    color: var(--ml-ink-body);
+}
 
-/* ------------------------------------------------------ keyboard focus ---- */
-/* A 2px ring, 3:1 against white and every tint used here. */
-.local_microlearning-profile a:focus-visible,
-.local_microlearning-profile summary:focus-visible,
-.ml-filterbar a:focus-visible {
-    outline: 2px solid var(--ml-focus);
+/* Promotion Gate */
+.local-microlearning .ml-gate-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 20px;
+    padding: 12px 16px;
+    border-radius: 10px;
+    background: var(--ml-subtle);
+    border: 1px solid var(--ml-line);
+    font-size: .9rem;
+    color: var(--ml-ink-body);
+}
+.local-microlearning .ml-gate-active-row { background: var(--ml-accent-tint); }
+.local-microlearning .ml-gate-checks {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 12px;
+}
+.local-microlearning .ml-gate-check {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 14px;
+    border-radius: 10px;
+    border: 1px solid var(--ml-line);
+    background: var(--ml-subtle);
+}
+.local-microlearning .ml-gate-check.is-pass { background: var(--ml-success-tint); border-color: var(--ml-success-line); }
+.local-microlearning .ml-gate-check-label { font-size: .84rem; font-weight: 700; color: var(--ml-ink-body); }
+.local-microlearning .ml-gate-check-val { font-size: .95rem; color: var(--ml-ink); margin-top: 2px; }
+
+/* Secondary Maintenance Accordion */
+.local-microlearning .ml-maintenance-box {
+    border: 1px solid var(--ml-line);
+    border-radius: 10px;
+    background: var(--ml-subtle);
+}
+.local-microlearning .ml-maintenance-summary {
+    padding: 11px 15px;
+    font-size: .9rem;
+    font-weight: 700;
+    color: var(--ml-ink-body);
+    cursor: pointer;
+}
+.local-microlearning .ml-maintenance-body {
+    padding: 0 15px 14px;
+    font-size: .88rem;
+    color: var(--ml-ink-body);
+}
+
+/* Hover, Focus & Responsive */
+@media (hover: hover) {
+    .local-microlearning .ml-jump-link:hover {
+        background: var(--ml-accent-tint);
+        color: var(--ml-accent-strong);
+    }
+    .local-microlearning .ml-level-chip:not(.ml-level-chip-static):hover,
+    .local-microlearning .ml-journey-btn:hover,
+    .local-microlearning .ml-skill-card:hover,
+    .local-microlearning .ml-hardest-btn:hover,
+    .local-microlearning .ml-chip:not(.is-active):hover,
+    .local-microlearning .ml-filter-pill:not(.is-active):hover,
+    .local-microlearning .ml-student-chip:hover {
+        border-color: var(--ml-accent);
+        background: var(--ml-accent-tint);
+    }
+    .local-microlearning .ml-heat-cell:hover { opacity: .88; }
+    .local-microlearning .ml-rec-title:hover,
+    .local-microlearning .ml-course-card-title:hover,
+    .local-microlearning .ml-learner-link:hover {
+        text-decoration: underline;
+        text-underline-offset: .18em;
+    }
+    .local-microlearning .ml-rec-go-primary:hover {
+        background: var(--ml-accent-strong);
+        border-color: var(--ml-accent-strong);
+        color: #ffffff;
+    }
+    .local-microlearning .ml-btn-xs:hover {
+        border-color: var(--ml-accent);
+        color: var(--ml-accent-strong);
+    }
+}
+.local-microlearning a:focus-visible,
+.local-microlearning button:focus-visible,
+.local-microlearning summary:focus-visible,
+.local-microlearning input:focus-visible,
+.local-microlearning select:focus-visible {
+    outline: 2px solid var(--ml-accent);
     outline-offset: 2px;
-    border-radius: .25rem;
 }
-.local_microlearning-profile .ml-unittabs a:focus-visible { border-radius: 999px; }
 
-/* ---------------------------------------------------------- narrow view ---- */
-@media (max-width: 48rem) {
-    .local_microlearning-profile .ml-journey li { grid-template-columns: minmax(0, 1fr); }
-    .local_microlearning-profile .ml-journey-figure { text-align: start; }
-}
-@media (max-width: 36rem) {
-    .local_microlearning-profile .ml-meter-figure { min-width: 0; }
-    .local_microlearning-profile .ml-heatmap td { min-width: 0; }
-    .local_microlearning-profile .ml-card .card-body { padding: 1rem; }
+@media (max-width: 767.98px) {
+    .local-microlearning .ml-surface { padding: 16px; }
+    .local-microlearning .ml-topic-row,
+    .local-microlearning .ml-kc-summary {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 9px;
+    }
+    .local-microlearning .ml-topic-est { text-align: start; }
+    .local-microlearning .ml-topic-links,
+    .local-microlearning .ml-kc-metrics { justify-content: flex-start; }
+    .local-microlearning .ml-rec-row { flex-direction: column; align-items: flex-start; }
 }

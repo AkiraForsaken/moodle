@@ -107,8 +107,19 @@ class engine_client {
      * @param int $courseid
      * @return array
      */
-    public function start_training(int $courseid): array {
-        return $this->call('POST', "/v1/courses/{$courseid}/train");
+    public function start_training(int $courseid, ?string $population = null): array {
+        $query = $population ? ('?population=' . urlencode($population)) : '';
+        return $this->call('POST', "/v1/courses/{$courseid}/train{$query}");
+    }
+
+    /**
+     * Delete a course workspace from the engine (e.g. for a deleted Moodle course).
+     *
+     * @param int $courseid
+     * @return array
+     */
+    public function delete_workspace(int $courseid): array {
+        return $this->call('DELETE', "/v1/courses/{$courseid}");
     }
 
     /**
@@ -213,6 +224,8 @@ class engine_client {
         } else if ($method === 'POST') {
             $curl->setHeader(['Content-Type: application/json']);
             $body = $curl->post($url, '{}', $options);
+        } else if ($method === 'DELETE') {
+            $body = $curl->delete($url, [], $options);
         } else {
             $body = $curl->get($url, null, $options);
         }

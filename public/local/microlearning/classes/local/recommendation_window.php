@@ -75,16 +75,21 @@ class recommendation_window {
     /** @var array|null The effective queue: [['cmid', 'group', 'trigger', 'rec'], ...]. */
     protected $effective = null;
 
+    /** @var int|null Course module currently open in this page request (handles Moodle logstore shutdown buffer). */
+    protected $viewingcmid = null;
+
     /**
      * Load a learner's queue from the course's active snapshot.
      *
      * @param \stdClass $course
      * @param int $userid
      * @param \stdClass|null $snapshot Active snapshot, if the caller has it already.
+     * @param int|null $viewingcmid Lesson cmid currently being viewed in this request.
      */
-    public function __construct(\stdClass $course, int $userid, ?\stdClass $snapshot = null) {
+    public function __construct(\stdClass $course, int $userid, ?\stdClass $snapshot = null, ?int $viewingcmid = null) {
         $this->course = $course;
         $this->userid = $userid;
+        $this->viewingcmid = $viewingcmid;
         $this->snapshot = $snapshot ?? repository::active_snapshot($course->id);
         if ($this->snapshot) {
             $this->profile = repository::profile($this->snapshot->id, $userid);
@@ -108,11 +113,21 @@ class recommendation_window {
      */
     public static function select(array $queue, array $done, int $topn, int $maxremediation): array {
         $done = array_flip(array_map('intval', $done));
+        $movedon = false;
+        foreach ($queue as $item) {
+            $cmid = (int) $item['cmid'];
+            $ischallenge = (($item['reason'] ?? '') === 'challenge_strong_kc');
+            if (isset($done[$cmid]) && !$ischallenge) {
+                $movedon = true;
+                break;
+            }
+        }
         $remediation = [];
         $forward = [];
         foreach ($queue as $item) {
             $cmid = (int) $item['cmid'];
-            if (isset($done[$cmid])) {
+            $ischallenge = (($item['reason'] ?? '') === 'challenge_strong_kc');
+            if (isset($done[$cmid]) || ($movedon && $ischallenge)) {
                 continue;
             }
             if ($item['group'] === self::GROUP_REMEDIATION) {
@@ -341,12 +356,16 @@ class recommendation_window {
             $rec = $item['rec'];
             $cmid = $item['cmid'];
             if (in_array($rec->reasoncode, self::REREAD_REASONS)) {
-                $isdone = isset($viewed[$sinceof($item)][$cmid]);
+                $isdone = isset($viewed[$sinceof($item)][$cmid])
+                    || ($this->viewingcmid !== null && $cmid === $this->viewingcmid);
             } else if (in_array($rec->reasoncode, self::ATTEMPT_REASONS)) {
                 $isdone = isset($practised[$sinceof($item)][$cmid]);
             } else {
                 $cm = $modinfo->cms[$cmid] ?? null;
-                if (!$cm || !$completion->is_enabled($cm)) {
+                if ($this->viewingcmid !== null && $cmid === $this->viewingcmid && $cm && $cm->modname === 'page') {
+                    // Lesson page_view() triggers completion in this request before shutdown flush.
+                    $isdone = true;
+                } else if (!$cm || !$completion->is_enabled($cm)) {
                     $isdone = false;
                 } else {
                     // Dealt with once any completion is recorded, a failed one too (the
@@ -389,7 +408,11 @@ class recommendation_window {
             return $cm && $cm->uservisible && $cm->url;
         }));
         $rows = array_column($openable, 'rec', 'cmid');
-        $queue = array_map(fn($item) => ['cmid' => $item['cmid'], 'group' => $item['group']], $openable);
+        $queue = array_map(fn($item) => [
+            'cmid' => $item['cmid'],
+            'group' => $item['group'],
+            'reason' => $item['rec']->reasoncode ?? '',
+        ], $openable);
         $maxremediation = $this->snapshot ? (int) $this->snapshot->maxremediation : 3;
         $chosen = self::select($queue, $this->done(), $this->top_n(), $maxremediation);
         $items = array_map(fn($cmid) => ['rec' => $rows[$cmid], 'cm' => $modinfo->cms[$cmid], 'fallback' => false],

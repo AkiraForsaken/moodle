@@ -1,97 +1,186 @@
 {{!
     This file is part of Moodle - http://moodle.org/
 
-    Moodle is free software: you can redistribute it and/or modify
-    it under the terms of the GNU General Public License as published by
-    the Free Software Foundation, either version 3 of the License, or
-    (at your option) any later version.
-}}
-{{!
     @template local_microlearning/engine_overview
 
-    Engine dashboard, overview: status tiles, courses, recent jobs, pending refresh requests.
-
-    Example context (json):
-    {
-        "configured": true, "settingsurl": "#", "error": "",
-        "tiles": [{"label": "Engine", "value": "Reachable", "detail": "version 1.0.0", "color": "#008300"}],
-        "courses": [{"courseid": 12, "name": "Course", "exists": true, "url": "#", "served": true,
-                     "snapshots": 3, "lastimport": "23/11/26, 14:00"}],
-        "hascourses": true,
-        "jobs": [{"withcourse": true, "courseid": 12, "kind": "Learner refresh", "learners": 1,
-                  "state": "Done", "statecolor": "success", "started": "23/11/26, 14:00",
-                  "duration": "2 secs", "error": ""}],
-        "hasjobs": true,
-        "pending": [{"reason": "Quiz failed", "requests": 1, "oldest": "3 mins"}],
-        "haspending": true
-    }
+    System Mission Control dashboard for site administrators with course management.
 }}
-<div class="local_microlearning-profile local_microlearning-engine">
+<div class="local-microlearning ml-page">
+
     {{^configured}}
-        <div class="alert alert-warning">{{#str}} engine:notconfigured, local_microlearning, {{settingsurl}} {{/str}}</div>
+        <div class="alert alert-warning mb-4">{{#str}} engine:notconfigured, local_microlearning, {{settingsurl}} {{/str}}</div>
     {{/configured}}
     {{#error}}
-        <div class="alert alert-danger">{{#str}} engine:error, local_microlearning {{/str}} {{error}}</div>
+        <div class="alert alert-danger mb-4"><strong>{{#str}} engine:error, local_microlearning {{/str}}</strong> {{error}}</div>
     {{/error}}
 
-    <div class="ml-tiles">
-        {{#tiles}}
-        <div class="ml-tile" style="--ml-tile-accent: {{color}}">
-            <div class="ml-tile-label">{{label}}</div>
-            <div class="ml-tile-value">{{value}}</div>
-            {{#detail}}<div class="ml-tile-detail">{{detail}}</div>{{/detail}}
+    {{! ===== 1. Live Service Status Banner & KPI Strip ===== }}
+    <section class="ml-surface mb-4">
+        <div class="ml-engine-banner">
+            <div class="ml-engine-status-id">
+                <span class="ml-status-beacon {{#online}}is-online{{/online}}{{^online}}is-offline{{/online}}" aria-hidden="true"></span>
+                <div>
+                    <div class="d-flex flex-wrap align-items-center gap-2">
+                        <h2 class="ml-engine-banner-title mb-0">
+                            {{#online}}Microlearning engine online{{/online}}
+                            {{^online}}Microlearning engine unreachable{{/online}}
+                        </h2>
+                        <span class="ml-pill-badge {{#online}}ml-pill-tone-success{{/online}}{{^online}}ml-pill-tone-danger{{/online}}">
+                            API v{{version}}
+                        </span>
+                    </div>
+                    <div class="ml-profile-sub">
+                        {{#endpoint}}<code>{{endpoint}}</code> &middot; {{/endpoint}}
+                        Latency <strong>{{latency}}</strong> &middot; Uptime <strong>{{uptime}}</strong>
+                    </div>
+                </div>
+            </div>
+            <div class="ml-engine-banner-actions">
+                <a href="{{settingsurl}}" class="btn btn-outline-secondary">Plugin settings</a>
+            </div>
         </div>
-        {{/tiles}}
-    </div>
 
-    <div class="row g-4 mt-1">
-        <div class="col-lg-7">
-            <section class="card ml-card h-100"><div class="card-body">
-                <h3 class="h5">{{#str}} engine:coursestitle, local_microlearning {{/str}}</h3>
-                <p class="ml-help">{{#str}} engine:courseshelp, local_microlearning {{/str}}</p>
-                <table class="table table-sm align-middle">
-                    <thead><tr>
-                        <th>{{#str}} course {{/str}}</th>
-                        <th>{{#str}} engine:workspace, local_microlearning {{/str}}</th>
-                        <th class="text-end">{{#str}} engine:snapshots, local_microlearning {{/str}}</th>
-                        <th>{{#str}} engine:lastimport, local_microlearning {{/str}}</th>
-                    </tr></thead>
-                    <tbody>
-                    {{#courses}}
-                        <tr>
-                            <td><a href="{{url}}">{{name}}</a> <span class="ml-muted">({{courseid}})</span></td>
-                            <td>{{#served}}<span class="badge bg-success">{{#str}} yes {{/str}}</span>{{/served}}{{^served}}<span class="badge text-bg-secondary">{{#str}} no {{/str}}</span>{{/served}}</td>
-                            <td class="text-end">{{snapshots}}</td>
-                            <td>{{lastimport}}</td>
-                        </tr>
-                    {{/courses}}
-                    {{^courses}}<tr><td colspan="4" class="ml-muted">{{#str}} engine:nocourses, local_microlearning {{/str}}</td></tr>{{/courses}}
-                    </tbody>
-                </table>
-            </div></section>
+        <div class="ml-kpi-strip">
+            {{#tiles}}
+            <div class="ml-kpi-cell {{#warn}}ml-kpi-warn{{/warn}} {{#danger}}ml-kpi-danger{{/danger}}">
+                <div class="ml-kpi-value">{{value}}</div>
+                <div class="ml-kpi-label">{{label}}</div>
+                {{#sub}}<div class="ml-kpi-sub">{{sub}}</div>{{/sub}}
+            </div>
+            {{/tiles}}
         </div>
-        <div class="col-lg-5">
-            <section class="card ml-card h-100"><div class="card-body">
-                <h3 class="h5">{{#str}} engine:pendingtitle, local_microlearning {{/str}}</h3>
-                <p class="ml-help">{{#str}} engine:pendinghelp, local_microlearning {{/str}}</p>
-                {{#haspending}}
-                <table class="table table-sm">
-                    <thead><tr>
-                        <th>{{#str}} engine:reason, local_microlearning {{/str}}</th>
-                        <th class="text-end">{{#str}} engine:requests, local_microlearning {{/str}}</th>
-                        <th>{{#str}} engine:oldest, local_microlearning {{/str}}</th>
-                    </tr></thead>
-                    <tbody>{{#pending}}<tr><td>{{reason}}</td><td class="text-end">{{requests}}</td><td>{{oldest}}</td></tr>{{/pending}}</tbody>
-                </table>
-                {{/haspending}}
-                {{^haspending}}<p class="ml-muted">{{#str}} engine:nopending, local_microlearning {{/str}}</p>{{/haspending}}
-            </div></section>
-        </div>
-    </div>
+    </section>
 
-    <section class="card ml-card mt-4"><div class="card-body">
-        <h3 class="h5">{{#str}} engine:jobstitle, local_microlearning {{/str}}</h3>
-        <p class="ml-help">{{#str}} engine:jobshelp, local_microlearning {{/str}}</p>
-        {{> local_microlearning/engine_jobs }}
-    </div></section>
+    {{! ===== 2. Course Management (Served Courses + Add Course + Remove Orphaned/Deleted) ===== }}
+    <section class="ml-surface mb-4">
+        <div class="ml-section-head">
+            <div>
+                <h3 class="ml-section-title">Managed courses</h3>
+                <p class="ml-section-sub mb-0">Inspect pipeline stage, onboard another Moodle course, or clean up deleted course workspaces</p>
+            </div>
+            {{#hasaddable}}
+            <form method="post" action="{{actionurl}}" class="ml-add-course-form">
+                <input type="hidden" name="sesskey" value="{{sesskey}}">
+                <input type="hidden" name="action" value="addcourse">
+                <select name="courseid" class="form-select" aria-label="Choose a Moodle course to add">
+                    {{#addablecourses}}
+                    <option value="{{id}}">{{label}}</option>
+                    {{/addablecourses}}
+                </select>
+                <button type="submit" class="btn btn-outline-primary text-nowrap">+ Add course</button>
+            </form>
+            {{/hasaddable}}
+        </div>
+
+        {{#hascourses}}
+        <div class="ml-course-cards">
+            {{#courses}}
+            <article class="ml-course-card {{#deleted}}ml-course-card-deleted{{/deleted}}">
+                <div class="ml-course-card-head">
+                    <div>
+                        <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+                            {{#exists}}
+                            <a href="{{url}}" class="ml-course-card-title">{{name}}</a>
+                            {{/exists}}
+                            {{#deleted}}
+                            <span class="ml-course-card-title">{{name}}</span>
+                            {{/deleted}}
+                            <span class="ml-kc-id">Course #{{courseid}}</span>
+                        </div>
+                        <div class="d-flex flex-wrap align-items-center gap-2">
+                            {{#exists}}
+                            <span class="ml-pill-badge ml-pill-tone-{{stagetone}}">{{stage}}</span>
+                            <span class="ml-pill-badge {{#isready}}ml-pill-tone-success{{/isready}}{{^isready}}ml-pill-tone-neutral{{/isready}}">{{readylabel}}</span>
+                            {{#served}}<span class="ml-pill-badge ml-pill-tone-info">Workspace live</span>{{/served}}
+                            {{/exists}}
+                            {{#deleted}}
+                            <span class="ml-pill-badge ml-pill-tone-danger">Deleted in Moodle</span>
+                            <span class="ml-section-sub">Orphaned engine workspace on disk &mdash; safe to remove</span>
+                            {{/deleted}}
+                        </div>
+                    </div>
+                    <div class="ml-course-card-actions">
+                        {{#exists}}
+                        <a href="{{profilesurl}}" class="btn btn-outline-secondary">Class profiles</a>
+                        <a href="{{url}}" class="btn btn-primary">Inspect engine &rarr;</a>
+                        {{/exists}}
+                        {{#deleted}}
+                        <form method="post" action="{{actionurl}}" class="d-inline"
+                              onsubmit="return confirm('Permanently delete the orphaned engine workspace and any snapshots for Course #{{courseid}}?');">
+                            <input type="hidden" name="sesskey" value="{{sesskey}}">
+                            <input type="hidden" name="action" value="removecourse">
+                            <input type="hidden" name="courseid" value="{{courseid}}">
+                            <button type="submit" class="btn btn-outline-danger">Remove deleted course</button>
+                        </form>
+                        {{/deleted}}
+                    </div>
+                </div>
+                {{#exists}}
+                <div class="ml-course-telemetry">
+                    <div><span class="ml-tel-label">Active snapshot</span><strong>{{activeid}} &middot; {{recversion}}</strong></div>
+                    <div><span class="ml-tel-label">Last import</span><strong>{{lastimport}}</strong></div>
+                    <div><span class="ml-tel-label">Last full run</span><strong>{{lastrun}}</strong></div>
+                    <div><span class="ml-tel-label">Training cohort</span><strong>{{learners}} learners &middot; {{answers}} answers ({{coverage}} KCs)</strong></div>
+                    <div><span class="ml-tel-label">Mapping hash</span><code>{{mapping}}</code></div>
+                    <div><span class="ml-tel-label">Snapshots stored</span><strong>{{snapshots}}</strong></div>
+                </div>
+                {{/exists}}
+            </article>
+            {{/courses}}
+        </div>
+        {{/hascourses}}
+        {{^hascourses}}
+        <p class="ml-empty mb-0">{{#str}} engine:nocourses, local_microlearning {{/str}}</p>
+        {{/hascourses}}
+    </section>
+
+    {{! ===== 3. Recent Jobs (Full Width) ===== }}
+    <section class="ml-surface mb-4">
+        <div class="ml-section-head">
+            <div>
+                <h3 class="ml-section-title">{{#str}} engine:jobstitle, local_microlearning {{/str}}</h3>
+                <p class="ml-section-sub mb-0">{{#str}} engine:jobshelp, local_microlearning {{/str}}</p>
+            </div>
+        </div>
+        <div class="table-responsive">
+            {{> local_microlearning/engine_jobs }}
+        </div>
+    </section>
+
+    {{! ===== 4. Pending Refresh Queue (Full Width) ===== }}
+    <section class="ml-surface">
+        <div class="ml-section-head">
+            <div>
+                <h3 class="ml-section-title">{{#str}} engine:pendingtitle, local_microlearning {{/str}}</h3>
+                <p class="ml-section-sub mb-0">{{#str}} engine:pendinghelp, local_microlearning {{/str}}</p>
+            </div>
+        </div>
+        {{#haspending}}
+        <div class="table-responsive">
+            <table class="table align-middle mb-0">
+                <thead><tr>
+                    <th>{{#str}} engine:reason, local_microlearning {{/str}}</th>
+                    <th class="text-end pe-3">{{#str}} engine:requests, local_microlearning {{/str}}</th>
+                    <th>{{#str}} engine:oldest, local_microlearning {{/str}}</th>
+                </tr></thead>
+                <tbody>
+                    {{#pending}}
+                    <tr>
+                        <td>{{reason}}</td>
+                        <td class="text-end pe-3"><strong>{{requests}}</strong></td>
+                        <td>{{oldest}}</td>
+                    </tr>
+                    {{/pending}}
+                </tbody>
+            </table>
+        </div>
+        {{/haspending}}
+        {{^haspending}}
+        <div class="ml-good-state">
+            <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="10" r="7.5"/><path d="M6.8 10.3l2.1 2.1 4.4-4.6"/></svg>
+            <span>{{#str}} engine:nopending, local_microlearning {{/str}}</span>
+        </div>
+        {{/haspending}}
+    </section>
+
 </div>

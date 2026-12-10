@@ -1,237 +1,352 @@
-/* block_microlearning: the learner's next activities. The first one is the main
-   recommendation ("Up next" card with a button); the others follow as a compact list.
-
-   Activity type: Learn (lesson, page) blue, Check (quiz) green. Revision is a state,
-   not a type: a red "Revision" pill and a red-tinted surface. Colour never carries a
-   meaning alone: every item also names its type (and revision) in a text pill.
-   Contrast (WCAG 2.2 AA, measured): white on --ml-learn 6.6:1, on --ml-check 5.0:1;
-   pill text on its tint 8.9:1 (learn), 7.5:1 (check), 7.3:1 (revision);
-   --ml-ink-muted 7.2:1 on white, 6.5:1 on --ml-revise-tint. */
+/* block_microlearning: Action-first learning coach for the course sidebar.
+   High-contrast typography: primary ink #0f172a (>= 15:1), body #1f2937 (>= 12:1),
+   muted #475569 (>= 6.8:1), CTA text #ffffff (>= 5.2:1). */
 .block_microlearning {
-    --ml-ink-muted: #4d5869;
-    --ml-line: #dde3ea;
-    --ml-learn: #1c5cab;
-    --ml-learn-strong: #104281;
-    --ml-learn-tint: #edf3fb;
-    --ml-learn-line: #c9daf1;
-    --ml-check: #008300;
-    --ml-check-strong: #005c00;
-    --ml-check-tint: #ecf6ec;
-    --ml-check-line: #c3e1c3;
-    --ml-revise: #c23b3a;
-    --ml-revise-strong: #a12b2a;
-    --ml-revise-tint: #fdf1f1;
-    --ml-revise-line: #efc3c2;
-    --ml-focus: #1c5cab;
+    --ml-ink: #0f172a;
+    --ml-ink-body: #1f2937;
+    --ml-ink-muted: #475569;
+    --ml-line: #d8e1ec;
+    --ml-surface: #ffffff;
+    --ml-subtle: #f8fafc;
+
+    --ml-forward: #1c5cab;
+    --ml-forward-strong: #103e78;
+    --ml-forward-tint: #eff6ff;
+    --ml-forward-line: #bfd8f6;
+
+    --ml-revise: #c22d2c;
+    --ml-revise-strong: #911d1c;
+    --ml-revise-tint: #fef2f2;
+    --ml-revise-line: #f5c2c2;
+
+    --ml-prep: #925400;
+    --ml-prep-strong: #6e3e00;
+    --ml-prep-tint: #fff8eb;
+    --ml-prep-line: #f2d299;
+
+    --ml-challenge: #0e7044;
+    --ml-challenge-strong: #085030;
+    --ml-challenge-tint: #ecfdf3;
+    --ml-challenge-line: #b4e4cb;
+
+    --ml-placement: #4b42b2;
+    --ml-placement-strong: #352d8c;
+    --ml-placement-tint: #f3f2ff;
+    --ml-placement-line: #cfc9fa;
+
     --ml-ease: cubic-bezier(.23, 1, .32, 1);
-}
-.block_microlearning .ml-type-learn {
-    --ml-type: var(--ml-learn);
-    --ml-type-strong: var(--ml-learn-strong);
-}
-.block_microlearning .ml-type-check {
-    --ml-type: var(--ml-check);
-    --ml-type-strong: var(--ml-check-strong);
-}
-
-/* Up next: one card, one primary action. */
-.block_microlearning .ml-main {
-    border: 1px solid var(--ml-line);
-    border-radius: .75rem;
-    padding: .75rem .875rem .875rem;
-    margin-bottom: 1.25rem;
-    background: #fff;
-    box-shadow: 0 1px 2px rgba(16, 24, 40, .05), 0 2px 8px rgba(16, 24, 40, .06);
-}
-.block_microlearning .ml-main-remediation {
-    border-color: var(--ml-revise-line);
-    background: var(--ml-revise-tint);
-}
-.block_microlearning .ml-main-kicker {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    align-items: center;
-    gap: .375rem;
-    margin-bottom: .5rem;
-    font-size: .8125rem;
-    font-weight: 600;
-    line-height: 1.3;
-    color: var(--ml-ink-muted);
-}
-.block_microlearning .ml-main-kicker > span:last-child {
-    display: inline-flex;
-    flex-wrap: wrap;
-    gap: .25rem;
-}
-.block_microlearning .ml-main-title {
-    gap: .5rem;
-    min-width: 0;
-    font-size: 1.0625rem;
-    font-weight: 600;
-    line-height: 1.35;
-    color: var(--ml-type-strong);
-    text-decoration: none;
-    overflow-wrap: anywhere;
-}
-.block_microlearning .ml-main-title .icon {
-    flex: none;
-    width: 1.5rem;
-    height: 1.5rem;
-    margin: 0;
-}
-.block_microlearning .ml-main-reason {
-    margin-top: .375rem;
-    font-size: .875rem;
-    line-height: 1.5;
-}
-
-/* Type and state pills: a dot in the solid colour, text on a light tint. */
-.block_microlearning .ml-pill {
-    display: inline-flex;
-    align-items: center;
-    gap: .35em;
-    border: 1px solid var(--ml-pill-line);
-    border-radius: 999px;
-    padding: .0625rem .5rem;
-    background: var(--ml-pill-tint);
-    color: var(--ml-pill-text);
-    font-size: .75rem;
-    font-weight: 600;
-    line-height: 1.4;
-    white-space: nowrap;
-}
-.block_microlearning .ml-pill::before {
-    content: "";
-    flex: none;
-    width: .5em;
-    height: .5em;
-    border-radius: 50%;
-    background: var(--ml-pill-dot);
-}
-.block_microlearning .ml-pill-learn {
-    --ml-pill-dot: var(--ml-learn);
-    --ml-pill-text: var(--ml-learn-strong);
-    --ml-pill-tint: var(--ml-learn-tint);
-    --ml-pill-line: var(--ml-learn-line);
-}
-.block_microlearning .ml-pill-check {
-    --ml-pill-dot: var(--ml-check);
-    --ml-pill-text: var(--ml-check-strong);
-    --ml-pill-tint: var(--ml-check-tint);
-    --ml-pill-line: var(--ml-check-line);
-}
-.block_microlearning .ml-pill-revise {
-    --ml-pill-dot: var(--ml-revise);
-    --ml-pill-text: var(--ml-revise-strong);
-    --ml-pill-tint: #fff;
-    --ml-pill-line: var(--ml-revise-line);
-}
-
-/* Start button in the activity's type colour. */
-.block_microlearning .ml-btn-learn,
-.block_microlearning .ml-btn-check {
-    background: var(--ml-type);
-    border-color: var(--ml-type);
-    color: #fff;
-    font-weight: 600;
-    white-space: nowrap;
-    transition: background-color 150ms var(--ml-ease), border-color 150ms var(--ml-ease);
-}
-.block_microlearning .ml-btn-learn:active,
-.block_microlearning .ml-btn-check:active,
-.block_microlearning .ml-btn-learn:focus-visible,
-.block_microlearning .ml-btn-check:focus-visible {
-    background: var(--ml-type-strong);
-    border-color: var(--ml-type-strong);
-    color: #fff;
-}
-@media (hover: hover) {
-    .block_microlearning .ml-btn-learn:hover,
-    .block_microlearning .ml-btn-check:hover {
-        background: var(--ml-type-strong);
-        border-color: var(--ml-type-strong);
-        color: #fff;
-    }
-    .block_microlearning .ml-main-title:hover,
-    .block_microlearning .ml-rest a:hover {
-        text-decoration: underline;
-        text-underline-offset: .2em;
-    }
-}
-@media (prefers-reduced-motion: no-preference) {
-    .block_microlearning .ml-btn-learn,
-    .block_microlearning .ml-btn-check {
-        transition: background-color 150ms var(--ml-ease), border-color 150ms var(--ml-ease),
-            transform 160ms var(--ml-ease);
-    }
-    .block_microlearning .ml-btn-learn:active,
-    .block_microlearning .ml-btn-check:active {
-        transform: scale(.97);
-    }
-}
-
-/* Also recommended: a compact list separated by space and hairlines. */
-.block_microlearning .ml-also {
-    margin-bottom: .25rem;
-    font-size: .8125rem;
-    font-weight: 600;
-    color: var(--ml-ink-muted);
-}
-.block_microlearning .ml-rest li {
-    padding: .75rem 0;
-    border-top: 1px solid var(--ml-line);
-}
-.block_microlearning .ml-rest li:first-child {
-    border-top: 0;
-    padding-top: .375rem;
-}
-.block_microlearning .ml-rest li.ml-rest-remediation {
-    border-top-color: transparent;
-    border-radius: .5rem;
-    padding-inline: .625rem;
-    background: var(--ml-revise-tint);
-}
-.block_microlearning .ml-rest li.ml-rest-remediation + li {
-    border-top-color: transparent;
-}
-.block_microlearning .ml-rest li.ml-rest-remediation + li.ml-rest-remediation {
-    margin-top: .375rem;
-}
-.block_microlearning .ml-rest a {
-    gap: .5rem;
-    min-width: 0;
-    font-size: .9375rem;
-    font-weight: 600;
-    line-height: 1.35;
-    color: var(--ml-type-strong);
-    text-decoration: none;
-    overflow-wrap: anywhere;
-}
-.block_microlearning .ml-rest a .icon {
-    flex: none;
-    margin: .0625rem 0 0;
-}
-.block_microlearning .ml-rest-reason {
-    margin: .25rem 0 .375rem;
-    line-height: 1.45;
-    color: var(--ml-ink-muted);
-}
-.block_microlearning .badge {
-    font-weight: 500;
-    white-space: normal;
-    text-align: start;
-}
-.block_microlearning > .small {
     font-variant-numeric: tabular-nums;
 }
 
-/* Keyboard focus: a 2px ring with 3:1 against white and every tint above. */
-.block_microlearning a:focus-visible {
-    outline: 2px solid var(--ml-focus);
-    outline-offset: 2px;
-    border-radius: .25rem;
+.block_microlearning .ml-tone-forward {
+    --t-solid: var(--ml-forward);
+    --t-strong: var(--ml-forward-strong);
+    --t-tint: var(--ml-forward-tint);
+    --t-line: var(--ml-forward-line);
 }
-.block_microlearning .btn:focus-visible {
-    box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--ml-focus);
+.block_microlearning .ml-tone-revise {
+    --t-solid: var(--ml-revise);
+    --t-strong: var(--ml-revise-strong);
+    --t-tint: var(--ml-revise-tint);
+    --t-line: var(--ml-revise-line);
+}
+.block_microlearning .ml-tone-prep {
+    --t-solid: var(--ml-prep);
+    --t-strong: var(--ml-prep-strong);
+    --t-tint: var(--ml-prep-tint);
+    --t-line: var(--ml-prep-line);
+}
+.block_microlearning .ml-tone-challenge {
+    --t-solid: var(--ml-challenge);
+    --t-strong: var(--ml-challenge-strong);
+    --t-tint: var(--ml-challenge-tint);
+    --t-line: var(--ml-challenge-line);
+}
+.block_microlearning .ml-tone-placement {
+    --t-solid: var(--ml-placement);
+    --t-strong: var(--ml-placement-strong);
+    --t-tint: var(--ml-placement-tint);
+    --t-line: var(--ml-placement-line);
+}
+
+/* Single aligned header row shared by hero card and queue items */
+.block_microlearning .ml-card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 8px;
+}
+.block_microlearning .ml-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 10px;
+    border-radius: 999px;
+    font-size: .8rem;
+    font-weight: 700;
+    line-height: 1.35;
+    color: var(--t-strong);
+    background: var(--t-tint);
+    border: 1px solid var(--t-line);
+    white-space: nowrap;
+}
+.block_microlearning .ml-tag::before {
+    content: "";
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--t-solid);
+    flex: none;
+}
+.block_microlearning .ml-tag-sm {
+    padding: 2px 9px;
+    font-size: .76rem;
+}
+.block_microlearning .ml-type-tag {
+    font-size: .78rem;
+    font-weight: 700;
+    color: var(--ml-ink-muted);
+    white-space: nowrap;
+    flex: none;
+}
+
+/* Hero "Up next" card */
+.block_microlearning .ml-hero-card {
+    border: 1px solid var(--t-line);
+    border-radius: 14px;
+    padding: 15px;
+    margin-bottom: 18px;
+    background: linear-gradient(180deg, var(--t-tint) 0%, #ffffff 55%);
+    box-shadow: 0 1px 2px rgba(15, 23, 42, .06), 0 6px 18px -6px rgba(15, 23, 42, .12);
+}
+.block_microlearning .ml-hero-title {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    color: var(--ml-ink);
+    font-size: 1.06rem;
+    font-weight: 750;
+    line-height: 1.35;
+    text-decoration: none;
+    overflow-wrap: anywhere;
+    margin-bottom: 9px;
+}
+.block_microlearning .ml-type-ico {
+    flex: none;
+    width: 30px;
+    height: 30px;
+    border-radius: 8px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--t-tint);
+    border: 1px solid var(--t-line);
+    color: var(--t-strong);
+    margin-top: 1px;
+}
+.block_microlearning .ml-type-ico svg {
+    width: 17px;
+    height: 17px;
+}
+.block_microlearning .ml-hero-reason {
+    margin: 0 0 14px;
+    font-size: .92rem;
+    line-height: 1.5;
+    color: var(--ml-ink-body);
+}
+.block_microlearning .ml-reason-why {
+    display: block;
+}
+.block_microlearning .ml-reason-act {
+    display: block;
+    margin-top: 4px;
+    color: var(--ml-ink-muted);
+}
+.block_microlearning .ml-hero-reason strong,
+.block_microlearning .ml-queue-reason strong {
+    color: var(--ml-ink);
+    font-weight: 700;
+}
+.block_microlearning .ml-inline-ref {
+    color: var(--ml-forward-strong);
+    font-weight: 700;
+    text-decoration: underline;
+    text-decoration-thickness: 1.5px;
+    text-underline-offset: .18em;
+}
+.block_microlearning .ml-hero-actions {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding-top: 11px;
+    border-top: 1px solid var(--ml-line);
+}
+.block_microlearning .ml-basis-note {
+    font-size: .8rem;
+    font-weight: 600;
+    color: var(--ml-ink-muted);
+}
+.block_microlearning .ml-cta {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 7px 14px;
+    border-radius: 8px;
+    background: var(--t-solid);
+    color: #ffffff;
+    font-size: .88rem;
+    font-weight: 700;
+    line-height: 1.3;
+    text-decoration: none;
+    white-space: nowrap;
+    border: 1px solid transparent;
+    transition: background-color 150ms var(--ml-ease);
+}
+.block_microlearning .ml-cta-arrow {
+    width: 15px;
+    height: 15px;
+    flex: none;
+}
+
+/* Queue (items 2..5) */
+.block_microlearning .ml-queue-head {
+    font-size: .85rem;
+    font-weight: 750;
+    color: var(--ml-ink-body);
+    margin: 0 0 8px;
+}
+.block_microlearning .ml-queue {
+    margin: 0 0 14px;
+}
+.block_microlearning .ml-queue-item {
+    padding: 11px 10px;
+    border-top: 1px solid var(--ml-line);
+    border-radius: 10px;
+    transition: background-color 140ms var(--ml-ease);
+}
+.block_microlearning .ml-queue-item:first-child {
+    border-top: 0;
+}
+.block_microlearning .ml-queue-item.ml-tone-revise {
+    background: var(--ml-revise-tint);
+    border: 1px solid var(--ml-revise-line);
+    margin-bottom: 8px;
+}
+.block_microlearning .ml-queue-item.ml-tone-revise + .ml-queue-item {
+    border-top: 0;
+}
+.block_microlearning .ml-queue-title {
+    display: block;
+    font-size: .96rem;
+    font-weight: 700;
+    line-height: 1.35;
+    color: var(--ml-forward-strong);
+    text-decoration: none;
+    overflow-wrap: anywhere;
+    margin-bottom: 4px;
+}
+.block_microlearning .ml-queue-reason {
+    margin: 0;
+    font-size: .87rem;
+    line-height: 1.48;
+    color: var(--ml-ink-body);
+}
+
+/* Complete state */
+.block_microlearning .ml-complete-state {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 13px;
+    border-radius: 12px;
+    background: var(--ml-challenge-tint);
+    border: 1px solid var(--ml-challenge-line);
+    color: var(--ml-challenge-strong);
+    font-size: .92rem;
+    font-weight: 700;
+    margin-bottom: 12px;
+}
+.block_microlearning .ml-complete-state svg {
+    width: 20px;
+    height: 20px;
+    flex: none;
+}
+
+/* Footer */
+.block_microlearning .ml-block-foot {
+    padding-top: 12px;
+    border-top: 1px solid var(--ml-line);
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+}
+.block_microlearning .ml-profile-link {
+    display: inline-flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 9px 12px;
+    border-radius: 9px;
+    background: var(--ml-subtle);
+    border: 1px solid var(--ml-line);
+    color: var(--ml-forward-strong);
+    font-size: .88rem;
+    font-weight: 700;
+    text-decoration: none;
+    transition: background-color 140ms var(--ml-ease), border-color 140ms var(--ml-ease);
+}
+.block_microlearning .ml-profile-link svg {
+    width: 15px;
+    height: 15px;
+    flex: none;
+}
+.block_microlearning .ml-updated {
+    font-size: .8rem;
+    color: var(--ml-ink-muted);
+}
+
+@media (hover: hover) {
+    .block_microlearning .ml-cta:hover {
+        background: var(--t-strong);
+        color: #ffffff;
+    }
+    .block_microlearning .ml-hero-title:hover,
+    .block_microlearning .ml-queue-title:hover {
+        text-decoration: underline;
+        text-underline-offset: .18em;
+    }
+    .block_microlearning .ml-inline-ref:hover {
+        color: var(--ml-ink);
+    }
+    .block_microlearning .ml-queue-item:not(.ml-tone-revise):hover {
+        background: var(--ml-subtle);
+    }
+    .block_microlearning .ml-profile-link:hover {
+        background: var(--ml-forward-tint);
+        border-color: var(--ml-forward-line);
+        color: var(--ml-forward-strong);
+    }
+}
+@media (prefers-reduced-motion: no-preference) {
+    .block_microlearning .ml-cta {
+        transition: background-color 150ms var(--ml-ease), transform 140ms var(--ml-ease);
+    }
+    .block_microlearning .ml-cta:active {
+        transform: scale(.97);
+    }
+    .block_microlearning .ml-cta-arrow {
+        transition: transform 160ms var(--ml-ease);
+    }
+    @media (hover: hover) {
+        .block_microlearning .ml-cta:hover .ml-cta-arrow {
+            transform: translateX(2px);
+        }
+    }
+}
+.block_microlearning a:focus-visible {
+    outline: 2px solid var(--ml-forward);
+    outline-offset: 2px;
+    border-radius: 6px;
 }

@@ -79,7 +79,10 @@ class block_microlearning extends block_base {
         }
 
         // Always the viewer's own queue: a student can never see another learner's list.
-        $window = new recommendation_window($course, (int) $USER->id);
+        // Pass the open lesson cmid so viewing a lesson updates the block immediately
+        // even before Moodle's logstore_standard_log shutdown buffer flushes.
+        $viewingcmid = ($this->page->cm && $this->page->cm->modname === 'page') ? (int) $this->page->cm->id : null;
+        $window = new recommendation_window($course, (int) $USER->id, null, $viewingcmid);
         if (!$window->has_snapshot()) {
             // Nothing imported yet: say so to teachers, stay invisible for students.
             if ($canviewprofiles) {
@@ -96,27 +99,50 @@ class block_microlearning extends block_base {
         }
 
         $items = [];
+        $modinfo = get_fast_modinfo($course);
+        $snap = repository::active_snapshot($course->id);
+        $attemptbycm = [];
+        $kcquizbyid = [];
+        if ($snap) {
+            foreach (repository::attempts($snap->id, (int) $USER->id) as $att) {
+                $attemptbycm[(int) $att->cmid] = $att;
+            }
+            foreach (repository::kc_states($snap->id, (int) $USER->id) as $st) {
+                if (!empty($st->quizcmid)) {
+                    $kcquizbyid[(string) $st->kcid] = (int) $st->quizcmid;
+                }
+            }
+        }
         foreach ($window->items() as $item) {
             $cm = $item['cm'];
             $rec = $item['rec'];
-            $basis = $rec ? $rec->basis : 'course_order';
-            $items[] = [
+            $formatted = \local_microlearning\output\reason_display::format(
+                $rec,
+                $cm,
+                $modinfo,
+                true,
+                $attemptbycm,
+                $kcquizbyid
+            );
+            $items[] = $formatted + [
                 'name' => $cm->get_formatted_name(),
                 'url' => $cm->url->out(false),
                 'icon' => $cm->get_icon_url()->out(false),
-                'reason' => $rec ? $rec->reasontext : get_string('fallbackreason', 'block_microlearning'),
-                'basis' => get_string('basis:' . $basis, 'block_microlearning'),
-                'isestimate' => $basis === 'prediction',
-                // The first item is the main recommendation; remediation items are revision.
-                'remediation' => $rec
-                    && $rec->recgroup === \local_microlearning\local\recommendation_window::GROUP_REMEDIATION,
-                // Activity type sets the colour (learn: blue, check: violet); revision adds a red marker.
-                'kindclass' => $cm->modname === 'quiz' ? 'check' : 'learn',
-                'kind' => get_string('kind:' . ($cm->modname === 'quiz' ? 'quiz' : 'learn'), 'block_microlearning'),
+                'isquiz' => $cm->modname === 'quiz',
             ];
         }
         $main = array_shift($items);
         $refreshed = $window->refreshed_at();
+        $profileurl = '';
+        $profilelabel = '';
+        if ($canviewprofiles) {
+            $profileurl = (new moodle_url('/local/microlearning/index.php', ['id' => $course->id]))->out(false);
+            $profilelabel = get_string('viewprofiles', 'block_microlearning');
+        } else if (has_capability('local/microlearning:viewownprofile', $context)) {
+            $profileurl = (new moodle_url('/local/microlearning/profile.php', ['id' => $course->id]))->out(false);
+            $profilelabel = get_string('myprofile', 'block_microlearning');
+        }
+        $this->content->footer = '';
         $this->content->text = $OUTPUT->render_from_template('block_microlearning/content', [
             'main' => $main,
             'items' => $items,
@@ -125,6 +151,8 @@ class block_microlearning extends block_base {
             'updated' => $refreshed ? get_string('updated', 'block_microlearning', userdate($refreshed,
                 get_string('strftimedatetimeshort', 'langconfig'))) : '',
             'simulated' => ($window->profile()->population ?? '') === repository::POPULATION_SIMULATED,
+            'profileurl' => $profileurl,
+            'profilelabel' => $profilelabel,
         ]);
         return $this->content;
     }

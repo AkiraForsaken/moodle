@@ -1,18 +1,5 @@
 <?php
 // This file is part of Moodle - http://moodle.org/
-//
-// Moodle is free software: you can redistribute it and/or modify
-// it under the terms of the GNU General Public License as published by
-// the Free Software Foundation, either version 3 of the License, or
-// (at your option) any later version.
-//
-// Moodle is distributed in the hope that it will be useful,
-// but WITHOUT ANY WARRANTY; without even the implied warranty of
-// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-// GNU General Public License for more details.
-//
-// You should have received a copy of the GNU General Public License
-// along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
 
 namespace local_microlearning\output;
 
@@ -23,34 +10,24 @@ use renderer_base;
 use templatable;
 
 /**
- * Engine dashboard, one course: readiness for training per learner population, the
- * estimator in charge for each population, the last training decision, snapshots and jobs.
- *
- * A trained model applies only to the learners it was trained on (real or
- * simulated); the others keep default BKT, which is what the page shows.
+ * Course ML & Pipeline Inspector (site admins): unified top Population Switcher
+ * (Real vs. Simulated learners) controlling pipeline stage, readiness, and training/gate
+ * inspector, with inline Train action and secondary Maintenance panel.
  *
  * @package    local_microlearning
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class engine_course implements renderable, templatable {
-    /** @var int */
     protected $courseid;
-
-    /** @var \stdClass|null the course, null when it was deleted in Moodle */
     protected $course;
-
-    /** @var engine_client|null */
     protected $client;
+    protected $population;
 
-    /**
-     * @param int $courseid
-     * @param \stdClass|null $course
-     * @param engine_client|null $client null when no engine URL is configured
-     */
-    public function __construct(int $courseid, ?\stdClass $course, ?engine_client $client) {
+    public function __construct(int $courseid, ?\stdClass $course, ?engine_client $client, ?string $population = null) {
         $this->courseid = $courseid;
         $this->course = $course;
         $this->client = $client;
+        $this->population = $population;
     }
 
     public function export_for_template(renderer_base $output): array {
@@ -65,88 +42,138 @@ class engine_course implements renderable, templatable {
                 $error = $e->a ?? $e->getMessage();
             }
         }
+
         $model = $status['active_model'] ?? [];
-        $training = $status['training_population'] ?? null;
-        $trainready = $training && !empty($status['readiness_by_population'][$training]['ready']);
-        $trainblocked = $training ? ($status['readiness_by_population'][$training]['unmet'] ?? []) : [];
+        $bypop = $status['readiness_by_population'] ?? [];
+        $popkeys = array_keys($bypop);
+
+        // Pick selected population: explicit query param -> active training population -> first available.
+        $selectedpop = $this->population && isset($bypop[$this->population])
+            ? $this->population
+            : (($status['training_population'] ?? null) && isset($bypop[$status['training_population']])
+                ? $status['training_population']
+                : ($popkeys[0] ?? null));
+
+        $popinfo = $selectedpop ? ($bypop[$selectedpop] ?? []) : [];
+        $isselectedtrained = $selectedpop !== null && (($model['population'] ?? null) === $selectedpop);
+        $phase = $isselectedtrained ? (int) ($model['phase'] ?? 1) : 1;
+        $estimator = $isselectedtrained
+            ? engine_overview::estimator_label($phase, $model['estimator'] ?? null, $model['deep_model'] ?? null)
+            : 'Default BKT';
+        $isready = !empty($popinfo['ready']);
+        $unmet = $popinfo['unmet'] ?? [];
+
         $running = array_filter($jobs, fn($job) => in_array($job['state'] ?? '', ['queued', 'running']));
+        $active = repository::active_snapshot($this->courseid);
+        $pending = engine_format::pending(repository::pending_refresh_summary($this->courseid));
+        $pendingengine = count($status['pending_refresh'] ?? []);
+
+        $popswitcher = [];
+        foreach ($bypop as $key => $info) {
+            $trainedhere = ($model['population'] ?? null) === $key;
+            $pphase = $trainedhere ? (int) ($model['phase'] ?? 1) : 1;
+            $popswitcher[] = [
+                'key' => $key,
+                'label' => \core_text::strtotitle(self::population($key)) . ' learners',
+                'count' => (int) ($info['counts']['learners_with_answers'] ?? 0),
+                'active' => $key === $selectedpop,
+                'ready' => !empty($info['ready']),
+                'stage' => "Stage {$pphase}",
+                'url' => (new \moodle_url('/local/microlearning/enginecourse.php', [
+                    'id' => $this->courseid,
+                    'population' => $key,
+                ]))->out(false),
+            ];
+        }
+
+        $counts = $popinfo['counts'] ?? [];
+        $limits = $popinfo['thresholds'] ?? [];
+        $meters = $selectedpop ? [
+            $this->meter('engine:meter:learners', $counts['learners_with_answers'] ?? 0,
+                $limits['min_learners_with_answers'] ?? 0),
+            $this->meter('engine:meter:answers', $counts['answer_events'] ?? 0,
+                $limits['min_answer_events'] ?? 0),
+            $this->meter('engine:meter:coverage', round(100 * ($counts['kc_coverage'] ?? 0)),
+                round(100 * ($limits['min_kc_coverage'] ?? 0)), '%'),
+        ] : [];
 
         return [
             'error' => $error,
             'hasstatus' => (bool) $status,
             'courseexists' => (bool) $this->course,
             'profilesurl' => (new \moodle_url('/local/microlearning/index.php', ['id' => $this->courseid]))->out(false),
-            'populations' => $status ? $this->populations($status) : [],
-            'decision' => $status ? $this->decision($output, $model) : null,
+            'backurl' => (new \moodle_url('/local/microlearning/engine.php'))->out(false),
+            'popswitcher' => $popswitcher,
+            'haspopswitcher' => count($popswitcher) > 1,
+            'selectedpop' => $selectedpop ?? '',
+            'selectedpoplabel' => $selectedpop ? \core_text::strtotitle(self::population($selectedpop)) . ' learners' : '',
+            'selectedpopshort' => $selectedpop ? self::population($selectedpop) : '',
+            'selectedready' => $isready,
+            'selectedphasetext' => get_string('engine:phase' . $phase, 'local_microlearning'),
+            'meters' => $meters,
+            'stepper' => $this->stepper($phase, $estimator, $selectedpop),
+            'meta' => [
+                'estimator' => $estimator,
+                'phase' => $phase,
+                'stagetone' => $phase === 3 ? 'success' : ($phase === 2 ? 'info' : 'neutral'),
+                'mapping' => (string) ($model['mapping_version'] ?? '–'),
+                'lastrun' => engine_format::date($status['last_full_run'] ?? null),
+                'snapshot' => $active ? '#' . (int) $active->id . ' (v' . $active->recommenderversion . ')' : 'None imported',
+                'pendingcount' => array_sum(array_column($pending, 'requests')) + $pendingengine,
+            ],
+            'decision' => ($status && $isselectedtrained) ? $this->decision($output, $model) : null,
             'snapshots' => $this->snapshots(),
+            'hassnapshots' => !empty($this->snapshots()),
             'jobs' => engine_format::jobs($jobs, false),
             'hasjobs' => !empty($jobs),
-            'pending' => engine_format::pending(repository::pending_refresh_summary($this->courseid)),
-            'actionurl' => (new \moodle_url('/local/microlearning/enginecourse.php', ['id' => $this->courseid]))->out(false),
+            'pending' => $pending,
+            'haspending' => !empty($pending),
+            'actionurl' => (new \moodle_url('/local/microlearning/enginecourse.php', [
+                'id' => $this->courseid,
+                'population' => $selectedpop ?? '',
+            ]))->out(false),
             'sesskey' => sesskey(),
             'canrebuild' => (bool) $this->client && (bool) $this->course && !$running,
-            'cantrain' => (bool) $this->client && (bool) $this->course && $trainready && !$running,
-            'trainingpopulation' => $training ? self::population($training) : '',
-            'trainblocked' => array_map(fn($reason) => ['reason' => (string) $reason], $trainblocked),
+            'cantrain' => (bool) $this->client && (bool) $this->course && $isready && !$running,
+            'trainblocked' => array_map(fn($reason) => ['reason' => (string) $reason], $unmet),
+            'hasblocked' => !empty($unmet),
             'busy' => !empty($running),
         ];
     }
 
-    /**
-     * A learner population's display name; an unknown name is shown as it is.
-     *
-     * @param string $population
-     * @return string
-     */
+    protected function stepper(int $phase, string $estimator, ?string $selectedpop): array {
+        $pop = $selectedpop ? self::population($selectedpop) . ' learners' : 'this cohort';
+        return [
+            [
+                'num' => 1,
+                'title' => 'Cold start · Default BKT',
+                'desc' => 'Fixed parameters from day one; automatically protects populations without enough data.',
+                'state' => $phase === 1 ? 'current' : 'done',
+                'badge' => $phase === 1 ? 'Active' : 'Passed',
+            ],
+            [
+                'num' => 2,
+                'title' => 'Course fitted · Fitted BKT',
+                'desc' => "Per-KC BKT fitted on {$pop}; deep model trained & evaluated against both opponents.",
+                'state' => $phase === 2 ? 'current' : ($phase > 2 ? 'done' : 'upcoming'),
+                'badge' => $phase === 2 ? "Active ({$estimator})" : ($phase > 2 ? 'Passed' : 'Waiting'),
+            ],
+            [
+                'num' => 3,
+                'title' => 'Deep promoted · AKT',
+                'desc' => 'Promoted only when 95% bootstrap CI beats both Fitted BKT and Logistic Regression.',
+                'state' => $phase === 3 ? 'current' : 'upcoming',
+                'badge' => $phase === 3 ? 'Promoted' : 'Gated',
+            ],
+        ];
+    }
+
     protected static function population(string $population): string {
         $manager = get_string_manager();
         return $manager->string_exists('population:' . $population, 'local_microlearning')
             ? get_string('population:' . $population, 'local_microlearning') : $population;
     }
 
-    /**
-     * Readiness against each threshold and the estimator in charge, per population.
-     *
-     * @param array $status the engine's course status
-     * @return array
-     */
-    protected function populations(array $status): array {
-        $model = $status['active_model'] ?? [];
-        $rows = [];
-        foreach ($status['readiness_by_population'] ?? [] as $population => $ready) {
-            $counts = $ready['counts'] ?? [];
-            $limits = $ready['thresholds'] ?? [];
-            $trained = ($model['population'] ?? null) === $population;
-            $phase = $trained ? (int) ($model['phase'] ?? 1) : 1;
-            $estimator = $phase === 3 ? strtoupper((string) ($model['deep_model'] ?? 'deep')) : 'BKT';
-            $rows[] = [
-                'name' => self::population($population),
-                'ready' => !empty($ready['ready']),
-                'phase' => $phase,
-                'estimator' => $estimator,
-                'phasetext' => get_string('engine:phase' . $phase, 'local_microlearning'),
-                'meters' => [
-                    $this->meter('engine:meter:learners', $counts['learners_with_answers'] ?? 0,
-                        $limits['min_learners_with_answers'] ?? 0),
-                    $this->meter('engine:meter:answers', $counts['answer_events'] ?? 0,
-                        $limits['min_answer_events'] ?? 0),
-                    $this->meter('engine:meter:coverage', round(100 * ($counts['kc_coverage'] ?? 0)),
-                        round(100 * ($limits['min_kc_coverage'] ?? 0)), '%'),
-                ],
-            ];
-        }
-        return $rows;
-    }
-
-    /**
-     * One progress bar: a count against its threshold.
-     *
-     * @param string $label string id
-     * @param float $value
-     * @param float $threshold
-     * @param string $unit
-     * @return array
-     */
     protected function meter(string $label, $value, $threshold, string $unit = ''): array {
         $percent = $threshold > 0 ? (int) min(100, round(100 * $value / $threshold)) : 100;
         return [
@@ -158,13 +185,30 @@ class engine_course implements renderable, templatable {
         ];
     }
 
-    /**
-     * The last training decision: both AUCs on the same held-out answers, the margin, the outcome.
-     *
-     * @param renderer_base $output
-     * @param array $model the engine's active-model summary
-     * @return array|null
-     */
+    protected static function format_ci(?array $ci): string {
+        if (!$ci || count($ci) < 2) {
+            return '–';
+        }
+        return sprintf('[%.4f, %.4f]', (float) $ci[0], (float) $ci[1]);
+    }
+
+    protected static function format_diff(?array $entry): ?array {
+        if (!$entry || !isset($entry['difference'])) {
+            return null;
+        }
+        $diff = (float) $entry['difference'];
+        $ci = $entry['ci_95'] ?? null;
+        $lo = ($ci && isset($ci[0])) ? (float) $ci[0] : null;
+        $hi = ($ci && isset($ci[1])) ? (float) $ci[1] : null;
+        $passed = $lo !== null && $lo > 0.0;
+        return [
+            'value' => sprintf('%+.4f', $diff),
+            'ci' => ($lo !== null && $hi !== null) ? sprintf('[%+.4f, %+.4f]', $lo, $hi) : '–',
+            'passed' => $passed,
+            'verdict' => $passed ? 'Above 0 (Pass)' : 'Includes 0 (Hold)',
+        ];
+    }
+
     protected function decision(renderer_base $output, array $model): ?array {
         $gate = $model['gate'] ?? null;
         if (!$gate || ($gate['deep_auc'] ?? null) === null || ($gate['bkt_auc'] ?? null) === null) {
@@ -172,20 +216,87 @@ class engine_course implements renderable, templatable {
         }
         $deep = round((float) $gate['deep_auc'], 4);
         $bkt = round((float) $gate['bkt_auc'], 4);
-        // Records before 2026-12-01: a fixed margin over default BKT. Since then the
-        // deep model must beat fitted BKT and logistic regression (interval above 0).
-        $margin = isset($model['gate_margin']) ? (float) $model['gate_margin'] : null;
-        $deepname = strtoupper((string) ($model['deep_model'] ?? 'deep'));
-        $values = [$deep, $bkt];
-        $labels = [$deepname, get_string('engine:bktdefault', 'local_microlearning')];
-        $colors = ['#2a78d6', '#7a7974'];
-        foreach (['bkt_fitted_auc' => 'engine:bktfitted', 'logistic_auc' => 'engine:logistic'] as $key => $label) {
-            if (isset($gate[$key]) && $gate[$key] !== null) {
-                $values[] = round((float) $gate[$key], 4);
-                $labels[] = get_string($label, 'local_microlearning');
-                $colors[] = '#a3a29d';
-            }
+        $fitted = isset($gate['bkt_fitted_auc']) ? round((float) $gate['bkt_fitted_auc'], 4) : null;
+        $logistic = isset($gate['logistic_auc']) ? round((float) $gate['logistic_auc'], 4) : null;
+        $deepname = strtoupper((string) ($model['deep_model'] ?? 'AKT'));
+        $phase = (int) ($model['phase'] ?? 1);
+        $estimator = engine_overview::estimator_label($phase, $model['estimator'] ?? null, $model['deep_model'] ?? null);
+
+        $cis = $gate['auc_ci_95'] ?? [];
+        $ece = $gate['ece'] ?? [];
+        $diffs = $gate['differences'] ?? [];
+        $cal = $model['calibration'] ?? [];
+
+        $modelrows = [
+            [
+                'name' => 'Default BKT',
+                'role' => 'Cold-start baseline',
+                'auc' => sprintf('%.4f', $bkt),
+                'ci' => self::format_ci($cis['bkt_default'] ?? null),
+                'ece' => isset($ece['bkt_default']) ? sprintf('%.4f', (float) $ece['bkt_default']) : '–',
+                'active' => $phase === 1 || ($phase === 2 && ($model['estimator'] ?? '') !== 'bkt_fitted'),
+            ],
+        ];
+        if ($fitted !== null) {
+            $modelrows[] = [
+                'name' => 'Fitted BKT',
+                'role' => 'Per-KC MLE (Gate opponent 1)',
+                'auc' => sprintf('%.4f', $fitted),
+                'ci' => self::format_ci($cis['bkt_fitted'] ?? null),
+                'ece' => isset($ece['bkt_fitted']) ? sprintf('%.4f', (float) $ece['bkt_fitted']) : '–',
+                'active' => $phase === 2 && ($model['estimator'] ?? '') === 'bkt_fitted',
+            ];
         }
+        if ($logistic !== null) {
+            $modelrows[] = [
+                'name' => 'Logistic Regression',
+                'role' => 'Cross-fitted (Gate opponent 2)',
+                'auc' => sprintf('%.4f', $logistic),
+                'ci' => self::format_ci($cis['logistic'] ?? null),
+                'ece' => isset($ece['logistic']) ? sprintf('%.4f', (float) $ece['logistic']) : '–',
+                'active' => false,
+            ];
+        }
+        $deepEce = '–';
+        if (isset($ece['deep_calibrated'])) {
+            $deepEce = sprintf('%.4f', (float) $ece['deep_calibrated'])
+                . (isset($ece['deep']) ? sprintf(' (raw %.4f)', (float) $ece['deep']) : '');
+        } else if (isset($ece['deep'])) {
+            $deepEce = sprintf('%.4f', (float) $ece['deep']);
+        }
+        $modelrows[] = [
+            'name' => $deepname,
+            'role' => 'Deep KT candidate',
+            'auc' => sprintf('%.4f', $deep),
+            'ci' => self::format_ci($cis['deep'] ?? null),
+            'ece' => $deepEce,
+            'active' => $phase === 3,
+        ];
+
+        $checks = [];
+        if ($c1 = self::format_diff($diffs['deep - bkt_fitted'] ?? null)) {
+            $checks[] = ['label' => "{$deepname} − Fitted BKT"] + $c1;
+        }
+        if ($c2 = self::format_diff($diffs['deep - logistic'] ?? null)) {
+            $checks[] = ['label' => "{$deepname} − Logistic"] + $c2;
+        }
+
+        $values = [$bkt];
+        $labels = ['Default BKT'];
+        $colors = ['#94a3b8'];
+        if ($fitted !== null) {
+            $values[] = $fitted;
+            $labels[] = 'Fitted BKT';
+            $colors[] = $phase === 2 ? '#1c5cab' : '#64748b';
+        }
+        if ($logistic !== null) {
+            $values[] = $logistic;
+            $labels[] = 'Logistic';
+            $colors[] = '#64748b';
+        }
+        $values[] = $deep;
+        $labels[] = $deepname;
+        $colors[] = $phase === 3 ? '#0e7044' : '#5598e7';
 
         $chart = new \core\chart_bar();
         $chart->set_horizontal(true);
@@ -201,27 +312,23 @@ class engine_course implements renderable, templatable {
 
         return [
             'decided' => engine_format::date($model['decided_at'] ?? null),
-            'population' => self::population((string) ($model['population'] ?? '')),
+            'population' => \core_text::strtotitle(self::population((string) ($model['population'] ?? ''))),
             'deepname' => $deepname,
-            'deepauc' => format_float($deep, 4),
-            'bktauc' => format_float($bkt, 4),
-            'difference' => format_float($deep - $bkt, 4),
-            'margin' => $margin === null ? null : format_float($margin, 2),
-            'fittedauc' => isset($gate['bkt_fitted_auc']) ? format_float((float) $gate['bkt_fitted_auc'], 4) : null,
-            'logisticauc' => isset($gate['logistic_auc']) ? format_float((float) $gate['logistic_auc'], 4) : null,
-            'targets' => (int) ($gate['n_targets'] ?? 0),
+            'estimator' => $estimator,
+            'promoted' => $phase === 3,
+            'targets' => number_format((int) ($gate['n_targets'] ?? 0)),
             'testlearners' => (int) ($gate['n_test_learners'] ?? 0),
-            'promoted' => (int) ($model['phase'] ?? 1) === 3,
+            'bootstrapreps' => (int) ($gate['bootstrap']['reps'] ?? 1000),
+            'temperature' => isset($cal['temperature']) ? sprintf('%.4f', (float) $cal['temperature']) : null,
+            'oracleauc' => isset($model['oracle_auc']) ? sprintf('%.4f', (float) $model['oracle_auc']) : null,
+            'modelrows' => $modelrows,
+            'checks' => $checks,
+            'haschecks' => !empty($checks),
             'reason' => (string) ($model['reason'] ?? ''),
             'chart' => $output->render($chart),
         ];
     }
 
-    /**
-     * The course's imported snapshots, newest first.
-     *
-     * @return array
-     */
     protected function snapshots(): array {
         $format = get_string('strftimedatetimeshort', 'langconfig');
         return array_map(fn($snap) => [

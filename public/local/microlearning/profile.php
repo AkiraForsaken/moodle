@@ -76,15 +76,8 @@ if (!$self) {
     echo $OUTPUT->heading(get_string('learnerprofile', 'local_microlearning')
         . local_microlearning_population_badge($profile->population));
     echo local_microlearning_snapshot_notice($snapshot);
-    $phasekey = in_array((int) $profile->knowledgephase, [1, 2, 3])
-        ? 'phase' . (int) $profile->knowledgephase : 'phaseunknown';
-    echo html_writer::tag('p', get_string($phasekey, 'local_microlearning', s($profile->knowledgemodel ?? ''))
-        . ' ' . get_string('levelsnote', 'local_microlearning'), ['class' => 'text-muted']);
 } else {
     echo $OUTPUT->heading(get_string('myprofile', 'local_microlearning'));
-    echo html_writer::tag('p', get_string('selfintro', 'local_microlearning', (object) [
-        'refreshed' => userdate($profile->timerefreshed ?: $snapshot->timegenerated),
-    ]), ['class' => 'text-muted']);
 }
 echo $OUTPUT->render_from_template('local_microlearning/profile',
     (new profile_page($course, $user, $snapshot, $profile, $unit, $self))->export_for_template($OUTPUT));

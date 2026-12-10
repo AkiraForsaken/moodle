@@ -1,25 +1,10 @@
 <?php
 // This file is part of Moodle - http://moodle.org/
-//
-// Moodle is free software: you can redistribute it and/or modify
-// it under the terms of the GNU General Public License as published by
-// the Free Software Foundation, either version 3 of the License, or
-// (at your option) any later version.
-//
-// Moodle is distributed in the hope that it will be useful,
-// but WITHOUT ANY WARRANTY; without even the implied warranty of
-// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-// GNU General Public License for more details.
-//
-// You should have received a copy of the GNU General Public License
-// along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
 
 /**
- * Engine dashboard, one course (site administrators): readiness, estimator in charge,
- * last training decision, snapshots and jobs; rebuild the course or train its model.
- *
- * Training is deliberate: it starts only from the button here (or the command line),
- * and the engine refuses it while the course is not ready.
+ * Engine dashboard, one course (site administrators): unified population switcher
+ * (Real / Simulated learners), pipeline stage stepper, readiness, promotion gate with
+ * inline Train button, snapshots & maintenance, and recent jobs.
  *
  * @package    local_microlearning
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
@@ -32,13 +17,15 @@ use local_microlearning\local\engine_client;
 
 $courseid = required_param('id', PARAM_INT);
 $action = optional_param('action', '', PARAM_ALPHA);
+$population = optional_param('population', '', PARAM_ALPHAEXT);
 
 admin_externalpage_setup('local_microlearning_engine', '', ['id' => $courseid],
     new moodle_url('/local/microlearning/enginecourse.php', ['id' => $courseid]));
 
 $course = $DB->get_record('course', ['id' => $courseid], 'id, fullname, shortname');
 $client = engine_client::configured() ? new engine_client(null, null, 15) : null;
-$returnurl = new moodle_url('/local/microlearning/enginecourse.php', ['id' => $courseid]);
+$returnparams = array_filter(['id' => $courseid, 'population' => $population]);
+$returnurl = new moodle_url('/local/microlearning/enginecourse.php', $returnparams);
 
 if ($action !== '' && $client) {
     require_sesskey();
@@ -50,7 +37,7 @@ if ($action !== '' && $client) {
             \core\output\notification::NOTIFY_SUCCESS);
     } else if ($action === 'train') {
         try {
-            $client->start_training($courseid);
+            $client->start_training($courseid, $population !== '' ? $population : null);
             redirect($returnurl, get_string('engine:trainingstarted', 'local_microlearning'), null,
                 \core\output\notification::NOTIFY_SUCCESS);
         } catch (\moodle_exception $e) {
@@ -66,11 +53,9 @@ $title = get_string('enginecourse', 'local_microlearning',
     $course ? format_string($course->fullname) : get_string('engine:coursedeleted', 'local_microlearning'));
 $PAGE->set_title($title);
 
-$page = new \local_microlearning\output\engine_course($courseid, $course ?: null, $client);
+$page = new \local_microlearning\output\engine_course($courseid, $course ?: null, $client, $population !== '' ? $population : null);
 
 echo $OUTPUT->header();
 echo $OUTPUT->heading($title);
-echo html_writer::link(new moodle_url('/local/microlearning/engine.php'),
-    get_string('engine:back', 'local_microlearning'));
 echo $OUTPUT->render_from_template('local_microlearning/engine_course', $page->export_for_template($OUTPUT));
 echo $OUTPUT->footer();

@@ -124,6 +124,7 @@ class repository {
                        COALESCE(c.developingtopics, 0) AS developingtopics,
                        COALESCE(c.startedtopics, 0) AS startedtopics,
                        COALESCE(c.topics, 0) AS topics,
+                       c.meanpredicted AS meanpredicted,
                        COALESCE(c.evidenceconcerns, 0) AS evidenceconcerns,
                        COALESCE(c.predictionconcerns, 0) AS predictionconcerns
                   FROM {local_microlearning_profile} p
@@ -133,6 +134,7 @@ class repository {
                                SUM(CASE WHEN attemptcount > 0 THEN 1 ELSE 0 END) AS topicsanswered,
                                SUM(attemptcount) AS answers,
                                SUM(COALESCE(correctcount, 0)) AS correct,
+                               AVG(CASE WHEN attemptcount > 0 THEN predictedcorrectness ELSE NULL END) AS meanpredicted,
                                SUM(CASE WHEN knowledgelevel = 'weak' THEN 1 ELSE 0 END) AS weaktopics,
                                SUM(CASE WHEN knowledgelevel = 'strong' THEN 1 ELSE 0 END) AS strongtopics,
                                SUM(CASE WHEN knowledgelevel = 'developing' THEN 1 ELSE 0 END) AS developingtopics,
@@ -155,12 +157,21 @@ class repository {
      */
     public static function weakest_dimensions(int $snapshotid): array {
         global $DB;
+        // Average KT estimated understanding strictly over assessed KCs (attemptcount > 0)
+        // so untried cold-start priors (44.5%) never skew a learner's weakest skill.
+        $sql = "SELECT CONCAT(k.userid, ':', k.kcdimension) AS uniq,
+                       k.userid,
+                       k.kcdimension AS dimension,
+                       AVG(k.observedaccuracy) AS meanobserved,
+                       AVG(k.predictedcorrectness) AS meanpredicted
+                  FROM {local_microlearning_kcstate} k
+                 WHERE k.snapshotid = :snapshotid AND k.attemptcount > 0 AND k.kcdimension IS NOT NULL
+              GROUP BY k.userid, k.kcdimension
+              ORDER BY k.userid ASC, meanpredicted ASC, meanobserved ASC, k.kcdimension ASC";
         $weakest = [];
-        $rows = $DB->get_recordset_select('local_microlearning_dim',
-            'snapshotid = :snapshotid AND meanobserved IS NOT NULL', ['snapshotid' => $snapshotid],
-            'userid ASC, meanobserved ASC, dimension ASC', 'id, userid, dimension, meanobserved');
+        $rows = $DB->get_recordset_sql($sql, ['snapshotid' => $snapshotid]);
         foreach ($rows as $row) {
-            $weakest[$row->userid] = $weakest[$row->userid] ?? $row;
+            $weakest[(int) $row->userid] = $weakest[(int) $row->userid] ?? $row;
         }
         $rows->close();
         return $weakest;
@@ -189,7 +200,8 @@ class repository {
                        MAX(k.unitnumber) AS unitnumber,
                        SUM(CASE WHEN k.attemptcount > 0 THEN 1 ELSE 0 END) AS learners,
                        SUM(CASE WHEN k.concernstatus = :evidence THEN 1 ELSE 0 END) AS concerns,
-                       AVG(k.observedaccuracy) AS meanaccuracy
+                       AVG(k.observedaccuracy) AS meanaccuracy,
+                       AVG(CASE WHEN k.attemptcount > 0 THEN k.predictedcorrectness ELSE NULL END) AS meanpredicted
                   FROM {local_microlearning_kcstate} k
                   $join
                  WHERE k.snapshotid = :snapshotid
@@ -197,6 +209,90 @@ class repository {
                 HAVING SUM(CASE WHEN k.concernstatus = :evidence2 THEN 1 ELSE 0 END) > 0
               ORDER BY concerns DESC, k.kcid ASC";
         return array_values($DB->get_records_sql($sql, $params, 0, $limit));
+    }
+
+    /**
+     * Per-KC statistics across the selected cohort, ordered by unit and kcorder.
+     *
+     * @param int $snapshotid
+     * @param string|null $population
+     * @param int|null $groupid
+     * @return \stdClass[]
+     */
+    public static function cohort_kc_stats(int $snapshotid, ?string $population = null, ?int $groupid = null): array {
+        global $DB;
+        $params = [
+            'snapshotid' => $snapshotid,
+            'evidence' => self::CONCERN_EVIDENCE,
+        ];
+        $join = 'JOIN {local_microlearning_profile} p ON p.snapshotid = k.snapshotid AND p.userid = k.userid '
+            . self::learner_filter('p', $population, $groupid, $params);
+        $sql = "SELECT k.kcid,
+                       MAX(k.kcname) AS kcname,
+                       MAX(k.kcdimension) AS kcdimension,
+                       MAX(k.topic) AS topic,
+                       MIN(k.unitnumber) AS unitnumber,
+                       MIN(k.kcorder) AS kcorder,
+                       COUNT(1) AS totallearners,
+                       SUM(CASE WHEN k.attemptcount > 0 THEN 1 ELSE 0 END) AS learners,
+                       SUM(COALESCE(k.attemptcount, 0)) AS totalanswers,
+                       AVG(CASE WHEN k.attemptcount > 0 THEN k.observedaccuracy ELSE NULL END) AS meanaccuracy,
+                       AVG(CASE WHEN k.attemptcount > 0 THEN k.predictedcorrectness ELSE NULL END) AS meanpredicted,
+                       SUM(CASE WHEN k.knowledgelevel = 'strong' THEN 1 ELSE 0 END) AS strongcount,
+                       SUM(CASE WHEN k.knowledgelevel = 'developing' THEN 1 ELSE 0 END) AS developingcount,
+                       SUM(CASE WHEN k.knowledgelevel = 'weak' THEN 1 ELSE 0 END) AS weakcount,
+                       SUM(CASE WHEN k.knowledgelevel = 'started' THEN 1 ELSE 0 END) AS startedcount,
+                       SUM(CASE WHEN k.concernstatus = :evidence THEN 1 ELSE 0 END) AS concerns
+                  FROM {local_microlearning_kcstate} k
+                  $join
+                 WHERE k.snapshotid = :snapshotid
+              GROUP BY k.kcid
+              ORDER BY unitnumber ASC, kcorder ASC, k.kcid ASC";
+        return array_values($DB->get_records_sql($sql, $params));
+    }
+
+    /**
+     * Struggling learners per KC (knowledgelevel = 'weak'), lowest accuracy first,
+     * capped at $perkc learners per KC for fast teacher drilldown.
+     *
+     * @param int $snapshotid
+     * @param string|null $population
+     * @param int|null $groupid
+     * @param int $perkc
+     * @return array kcid => \stdClass[]
+     */
+    public static function weak_learners_by_kc(
+        int $snapshotid,
+        ?string $population = null,
+        ?int $groupid = null,
+        int $perkc = 8
+    ): array {
+        global $DB;
+        $namefields = \core_user\fields::for_name()->get_sql('u', false, '', '', false)->selects;
+        $params = ['snapshotid' => $snapshotid];
+        $where = self::learner_filter('p', $population, $groupid, $params);
+        $sql = "SELECT k.id, k.kcid, k.userid, k.attemptcount, k.correctcount,
+                       k.observedaccuracy, k.predictedcorrectness,
+                       p.population, $namefields
+                  FROM {local_microlearning_kcstate} k
+                  JOIN {local_microlearning_profile} p ON p.snapshotid = k.snapshotid AND p.userid = k.userid
+                  JOIN {user} u ON u.id = k.userid
+                 WHERE k.snapshotid = :snapshotid
+                   AND k.knowledgelevel = 'weak'
+                   $where
+              ORDER BY k.kcid ASC, k.predictedcorrectness ASC, k.observedaccuracy ASC, k.attemptcount DESC, u.lastname ASC";
+        $grouped = [];
+        $rs = $DB->get_recordset_sql($sql, $params);
+        foreach ($rs as $row) {
+            if (!isset($grouped[$row->kcid])) {
+                $grouped[$row->kcid] = [];
+            }
+            if (count($grouped[$row->kcid]) < $perkc) {
+                $grouped[$row->kcid][] = $row;
+            }
+        }
+        $rs->close();
+        return $grouped;
     }
 
     /**
@@ -254,35 +350,54 @@ class repository {
         global $DB;
         $params = ['snapshotid' => $snapshotid, 'minlearners' => $minlearners];
         $where = self::learner_filter('p', $population, $groupid, $params);
-        $sql = "SELECT d.dimension, AVG(d.meanobserved) AS mean, COUNT(d.meanobserved) AS learners
-                  FROM {local_microlearning_dim} d
-                  JOIN {local_microlearning_profile} p ON p.snapshotid = d.snapshotid AND p.userid = d.userid
-                 WHERE d.snapshotid = :snapshotid AND d.meanobserved IS NOT NULL $where
-              GROUP BY d.dimension
-                HAVING COUNT(d.meanobserved) >= :minlearners";
+        // Aggregate per learner over assessed KCs (attemptcount > 0) first, then across learners,
+        // so cold-start priors on untried KCs never dilute class skill averages.
+        $sql = "SELECT sub.dimension,
+                       AVG(sub.obs) AS mean,
+                       AVG(sub.pred) AS meanpredicted,
+                       COUNT(1) AS learners
+                  FROM (SELECT k.userid, k.kcdimension AS dimension,
+                               AVG(k.observedaccuracy) AS obs,
+                               AVG(k.predictedcorrectness) AS pred
+                          FROM {local_microlearning_kcstate} k
+                          JOIN {local_microlearning_profile} p ON p.snapshotid = k.snapshotid AND p.userid = k.userid
+                         WHERE k.snapshotid = :snapshotid AND k.attemptcount > 0 AND k.kcdimension IS NOT NULL $where
+                      GROUP BY k.userid, k.kcdimension) sub
+              GROUP BY sub.dimension
+                HAVING COUNT(1) >= :minlearners";
         return $DB->get_records_sql($sql, $params);
     }
 
     /**
-     * Cohort heatmap: mean share of correct answers per unit and dimension, within one population.
+     * Cohort heatmap: mean KT estimated understanding & accuracy per unit and dimension
+     * strictly over assessed KCs (attemptcount > 0).
      *
      * @param int $snapshotid
      * @param string|null $population Null = everyone.
      * @param int $minlearners
-     * @return \stdClass[] unitnumber, kcdimension, mean, learners
+     * @return \stdClass[] unitnumber, kcdimension, mean, meanpredicted, learners
      */
     public static function cohort_skill_means(int $snapshotid, ?string $population, int $minlearners = 5,
             ?int $groupid = null): array {
         global $DB;
         $params = ['snapshotid' => $snapshotid, 'minlearners' => $minlearners];
         $where = self::learner_filter('p', $population, $groupid, $params);
-        $sql = "SELECT s.skillid, MAX(s.unitnumber) AS unitnumber, MAX(s.kcdimension) AS kcdimension,
-                       AVG(s.meanobserved) AS mean, COUNT(s.meanobserved) AS learners
-                  FROM {local_microlearning_skill} s
-                  JOIN {local_microlearning_profile} p ON p.snapshotid = s.snapshotid AND p.userid = s.userid
-                 WHERE s.snapshotid = :snapshotid AND s.meanobserved IS NOT NULL $where
-              GROUP BY s.skillid
-                HAVING COUNT(s.meanobserved) >= :minlearners";
+        $sql = "SELECT CONCAT(sub.unitnumber, ':', sub.kcdimension) AS uniq,
+                       sub.unitnumber,
+                       sub.kcdimension,
+                       AVG(sub.obs) AS mean,
+                       AVG(sub.pred) AS meanpredicted,
+                       COUNT(1) AS learners
+                  FROM (SELECT k.userid, k.unitnumber, k.kcdimension,
+                               AVG(k.observedaccuracy) AS obs,
+                               AVG(k.predictedcorrectness) AS pred
+                          FROM {local_microlearning_kcstate} k
+                          JOIN {local_microlearning_profile} p ON p.snapshotid = k.snapshotid AND p.userid = k.userid
+                         WHERE k.snapshotid = :snapshotid AND k.attemptcount > 0
+                           AND k.unitnumber IS NOT NULL AND k.kcdimension IS NOT NULL $where
+                      GROUP BY k.userid, k.unitnumber, k.kcdimension) sub
+              GROUP BY sub.unitnumber, sub.kcdimension
+                HAVING COUNT(1) >= :minlearners";
         return array_values($DB->get_records_sql($sql, $params));
     }
 

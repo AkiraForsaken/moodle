@@ -1,178 +1,558 @@
 {{!
     This file is part of Moodle - http://moodle.org/
 
-    Moodle is free software: you can redistribute it and/or modify
-    it under the terms of the GNU General Public License as published by
-    the Free Software Foundation, either version 3 of the License, or
-    (at your option) any later version.
-}}
-{{!
     @template local_microlearning/cohort
 
-    A group of learners at a glance (teachers and managers): charts over the
-    whole selection, then a paginated, searchable, sortable learner list.
-
-    Example context (json):
-    {
-        "tiles": [],
-        "leveldoughnut": null,
-        "untried": 0,
-        "levelguide": [],
-        "unitchart": null,
-        "dimensionchart": null,
-        "histogram": null,
-        "heatmap": {
-            "columns": [],
-            "rows": []
-        },
-        "ramplegend": [],
-        "hardest": [],
-        "learners": [],
-        "learnercount": 0,
-        "pagingbar": "",
-        "search": "",
-        "sorts": [],
-        "perpages": [],
-        "formaction": "",
-        "hidden": [],
-        "rangetext": ""
-    }
+    Teacher & admin course overview centered on KT Knowledge State visualizations:
+    doughnut, unit stacked levels, estimated-understanding heatmap, skill mastery,
+    learner knowledge distribution histogram, paginated KC explorer, and learner roster.
 }}
-<div class="local_microlearning-profile">
-    <div class="ml-tiles">
-        {{#tiles}}
-        <div class="ml-tile" style="--ml-tile-accent: {{color}}">
-            <div class="ml-tile-label">{{label}}</div>
-            <div class="ml-tile-value">{{value}}</div>
-            {{#detail}}<div class="ml-tile-detail">{{detail}}</div>{{/detail}}
-        </div>
-        {{/tiles}}
-    </div>
+<div class="local-microlearning ml-page">
 
-    <ul class="ml-levelguide mt-3">
-        {{#levelguide}}
-        <li><span class="ml-swatch ml-level-{{level}}" style="background: {{color}}"></span><strong>{{name}}</strong> <span class="ml-muted">{{desc}}</span></li>
-        {{/levelguide}}
-    </ul>
+    {{! ===== Sticky Section Jump Navigation ===== }}
+    <nav class="ml-jump-nav" aria-label="Class overview sections">
+        <a href="#sec-summary" class="ml-jump-link">Summary</a>
+        <a href="#sec-distribution" class="ml-jump-link">Knowledge states</a>
+        <a href="#sec-heatmap" class="ml-jump-link">Unit &times; skill matrix</a>
+        <a href="#sec-hardest" class="ml-jump-link">Most challenging</a>
+        <a href="#sec-charts" class="ml-jump-link">Skills &amp; distribution</a>
+        <a href="#sec-kcs" class="ml-jump-link">Topic statistics</a>
+        <a href="#sec-roster" class="ml-jump-link">Learners ({{learnercount}})</a>
+    </nav>
 
-    <div class="row g-4 mt-1">
-        <div class="col-lg-5">
-            <section class="card ml-card h-100"><div class="card-body">
-                <h4 class="ml-card-title">{{#str}} triedlevels, local_microlearning {{/str}}</h4>
-                <p class="ml-help">{{#str}} cohorttried_help, local_microlearning, {{untried}} {{/str}}</p>
-                {{#leveldoughnut}}{{{leveldoughnut}}}{{/leveldoughnut}}
-                {{^leveldoughnut}}<p>{{#str}} noanswers, local_microlearning {{/str}}</p>{{/leveldoughnut}}
-            </div></section>
+    {{! ===== 1. Compact KPI Strip & Overall Knowledge State Bar ===== }}
+    <section class="ml-surface mb-4" id="sec-summary">
+        <div class="ml-kpi-strip ml-kpi-strip-top">
+            {{#tiles}}
+            <div class="ml-kpi-cell {{#accent}}ml-kpi-accent{{/accent}} {{#warn}}ml-kpi-warn{{/warn}}">
+                <div class="ml-kpi-value">{{value}}</div>
+                <div class="ml-kpi-label">{{label}}</div>
+                {{#sub}}<div class="ml-kpi-sub">{{sub}}</div>{{/sub}}
+            </div>
+            {{/tiles}}
         </div>
-        <div class="col-lg-7">
-            <section class="card ml-card h-100"><div class="card-body">
-                <h4 class="ml-card-title">{{#str}} unitlevels, local_microlearning {{/str}}</h4>
-                <p class="ml-help">{{#str}} cohortunittried_help, local_microlearning {{/str}}</p>
-                {{#unitchart}}{{{unitchart}}}{{/unitchart}}
-            </div></section>
+        {{#levels}}
+        {{#hastotal}}
+        <div class="ml-mastery-strip">
+            <div class="ml-segmented-bar" role="img" aria-label="Class topic knowledge state distribution">
+                {{#segments}}
+                <span class="ml-seg ml-level-{{level}}" style="width: {{width}}%" title="{{name}}: {{count}}"></span>
+                {{/segments}}
+            </div>
+            <div class="ml-level-pills">
+                {{#legend}}
+                <span class="ml-level-chip ml-level-chip-static">
+                    <span class="ml-dot ml-dot-{{level}}" aria-hidden="true"></span>
+                    <strong>{{count}}</strong>
+                    <span>{{name}}</span>
+                </span>
+                {{/legend}}
+            </div>
         </div>
-        <div class="col-lg-6">
-            <section class="card ml-card h-100"><div class="card-body">
-                <h4 class="ml-card-title">{{#str}} bydimension, local_microlearning {{/str}}</h4>
-                <p class="ml-help">{{#str}} cohortdimension_help, local_microlearning {{/str}}</p>
-                {{#dimensionchart}}{{{dimensionchart}}}{{/dimensionchart}}
-                {{^dimensionchart}}<p>{{#str}} heat:toofew, local_microlearning, 5 {{/str}}</p>{{/dimensionchart}}
-            </div></section>
-        </div>
-        <div class="col-lg-6">
-            <section class="card ml-card h-100"><div class="card-body">
-                <h4 class="ml-card-title">{{#str}} histogram, local_microlearning {{/str}}</h4>
-                <p class="ml-help">{{#str}} histogram_help, local_microlearning {{/str}}</p>
-                {{#histogram}}{{{histogram}}}{{/histogram}}
-                {{^histogram}}<p>{{#str}} noanswers, local_microlearning {{/str}}</p>{{/histogram}}
-            </div></section>
-        </div>
-        <div class="col-lg-6">
-            <section class="card ml-card h-100"><div class="card-body">
-                <h4 class="ml-card-title">{{#str}} byunit, local_microlearning {{/str}}</h4>
-                <p class="ml-help">{{#str}} cohortunits_help, local_microlearning {{/str}}</p>
-                {{> local_microlearning/heatmap }}
-            </div></section>
-        </div>
-        <div class="col-lg-6">
-            <section class="card ml-card ml-accent-weak h-100"><div class="card-body">
-                <h4 class="ml-card-title">{{#str}} weakkcs, local_microlearning {{/str}}</h4>
-                <p class="ml-help">{{#str}} weakkcs_help, local_microlearning {{/str}}</p>
-                <ul class="ml-meters">
-                    {{#hardest}}
-                    <li class="ml-meter">
-                        <div class="ml-meter-name"><span>{{name}}</span><span class="ml-muted">{{detail}}</span></div>
-                        <div class="ml-meter-row">
-                            <div class="ml-meter-track"><div class="ml-meter-fill ml-fill-weak" style="width: {{width}}%"></div></div>
-                            <div class="ml-meter-figure">{{figure}}</div>
-                        </div>
-                        <div class="ml-muted small">{{#str}} hardest:mean, local_microlearning, {{mean}} {{/str}}</div>
-                    </li>
-                    {{/hardest}}
-                </ul>
-                {{^hardest}}<p>{{#str}} noweakkcs, local_microlearning {{/str}}</p>{{/hardest}}
-            </div></section>
-        </div>
-    </div>
+        {{/hastotal}}
+        {{/levels}}
+    </section>
 
-    <section class="card ml-card mt-4" id="learners"><div class="card-body">
-        <h4 class="ml-card-title">{{#str}} learners, local_microlearning {{/str}} ({{learnercount}})</h4>
-        <p class="ml-help">{{#str}} learnerlist_help, local_microlearning {{/str}}</p>
-        <form class="ml-listform d-flex flex-wrap align-items-end gap-2 mb-3" method="get" action="{{formaction}}#learners">
-            {{#hidden}}<input type="hidden" name="{{name}}" value="{{value}}">{{/hidden}}
+    {{! ===== 2. Class Knowledge State Distribution (Doughnut + Unit Stacked Levels) ===== }}
+    <section class="ml-surface mb-4" id="sec-distribution">
+        {{#leveldoughnut}}
+        <div class="ml-section-head">
             <div>
-                <label class="form-label small mb-0" for="ml-search">{{#str}} searchlearner, local_microlearning {{/str}}</label>
-                <input type="search" class="form-control form-control-sm" id="ml-search" name="search" value="{{search}}">
+                <h3 class="ml-section-title">Overall class knowledge state</h3>
+                <p class="ml-section-sub mb-0">Assessed learner &times; topic states classified by KT estimated understanding ({{untried}} pairs not assessed yet)</p>
+            </div>
+        </div>
+        <div class="ml-chart-box ml-chart-box-sm mb-4">{{{leveldoughnut}}}</div>
+        {{/leveldoughnut}}
+
+        {{#unitchart}}
+        <div class="{{#leveldoughnut}}ml-divider-top pt-4{{/leveldoughnut}}">
+            <h3 class="ml-section-title mb-1">Knowledge states by unit (Units 1&ndash;8)</h3>
+            <p class="ml-section-sub mb-3">How assessed learner &times; topic states distribute across Doing well, Getting there, Needs practice, and Just started in each unit</p>
+            <div class="ml-chart-box">{{{unitchart}}}</div>
+        </div>
+        {{/unitchart}}
+    </section>
+
+    {{! ===== 3. Clickable Unit x Skill Knowledge State Heatmap ===== }}
+    <section class="ml-surface mb-4" id="sec-heatmap">
+        <div class="ml-section-head">
+            <div>
+                <h3 class="ml-section-title">Estimated understanding by unit &amp; skill</h3>
+                <p class="ml-section-sub mb-0">Class mean KT estimated understanding per unit and skill (min. 5 learners; hover for observed accuracy). Click any cell to inspect its topics.</p>
+            </div>
+        </div>
+        {{#heatmap}}
+        <div class="table-responsive">
+            <table class="table table-sm ml-heatmap mb-3">
+                <thead>
+                    <tr>
+                        <th>Unit</th>
+                        {{#columns}}<th><span class="ml-skill-dot me-1" style="background: {{color}}"></span>{{name}}</th>{{/columns}}
+                    </tr>
+                </thead>
+                <tbody>
+                    {{#rows}}
+                    <tr>
+                        <th>{{name}}</th>
+                        {{#cells}}
+                        <td class="ml-heat-cell {{#empty}}ml-heat-empty{{/empty}}"
+                            data-kc-jump-unit="{{unitnumber}}"
+                            data-kc-jump-skill="{{dimensionslug}}"
+                            title="{{tooltip}}"
+                            {{^empty}}style="background: {{background}}; color: {{color}}"{{/empty}}>
+                            <span class="ml-heat-val">{{value}}</span>
+                            {{#detail}}<span class="ml-heat-det">{{detail}}</span>{{/detail}}
+                        </td>
+                        {{/cells}}
+                    </tr>
+                    {{/rows}}
+                </tbody>
+            </table>
+        </div>
+        {{/heatmap}}
+        <div class="ml-ramp-legend">
+            {{#ramplegend}}
+            <span><i style="background: {{color}}"></i>{{label}}</span>
+            {{/ramplegend}}
+        </div>
+    </section>
+
+    {{! ===== 4. Most Challenging Topics ===== }}
+    <section class="ml-surface mb-4" id="sec-hardest">
+        <div class="ml-section-head">
+            <div>
+                <h3 class="ml-section-title">Most challenging topics</h3>
+                <p class="ml-section-sub mb-0">Topics with the most learners at Needs practice (&lt; 60% estimated understanding) &mdash; click any topic to inspect struggling learners</p>
+            </div>
+        </div>
+        <div class="ml-weak-grid">
+            {{#hardest}}
+            <button type="button" class="ml-hardest-btn" data-kc-jump-id="{{kcid}}" data-kc-jump-unit="{{unitnumber}}">
+                <div class="ml-hardest-head">
+                    <span class="ml-focus-title">
+                        <span class="ml-skill-dot" style="background: {{dimensioncolor}}" aria-hidden="true"></span>
+                        <span>{{name}}</span>
+                    </span>
+                    <span class="ml-status-pill ml-status-weak">{{weak}} / {{learners}} weak</span>
+                </div>
+                <div class="ml-hardest-sub">
+                    <span>{{detail}}</span>
+                    <span>Mean est. {{meanest}}</span>
+                </div>
+                <div class="ml-mini-bar ml-mini-bar-full mt-2"><span class="ml-level-weak" style="width: {{width}}%"></span></div>
+            </button>
+            {{/hardest}}
+            {{^hardest}}
+            <p class="ml-empty mb-0">{{#str}} noweakkcs, local_microlearning {{/str}}</p>
+            {{/hardest}}
+        </div>
+    </section>
+
+    {{! ===== 5. Skill Estimated Understanding & Learner Distribution Histogram ===== }}
+    <section class="ml-surface mb-4" id="sec-charts">
+        <div class="ml-section-head">
+            <div>
+                <h3 class="ml-section-title">Estimated understanding by skill</h3>
+                <p class="ml-section-sub mb-0">Class mean KT estimated understanding per skill (across learners with assessed topics, min. 5 learners)</p>
+            </div>
+        </div>
+        {{#dimensionchart}}<div class="ml-chart-box">{{{dimensionchart}}}</div>{{/dimensionchart}}
+        {{^dimensionchart}}<p class="ml-empty mb-0">{{#str}} noanswers, local_microlearning {{/str}}</p>{{/dimensionchart}}
+
+        <div class="ml-divider-top pt-4 mt-4">
+            <h3 class="ml-section-title mb-1">Learners by estimated understanding band</h3>
+            <p class="ml-section-sub mb-3">Distribution of active learners by their mean KT estimated understanding across assessed topics</p>
+            {{#histogram}}<div class="ml-chart-box">{{{histogram}}}</div>{{/histogram}}
+            {{^histogram}}<p class="ml-empty mb-0">{{#str}} noanswers, local_microlearning {{/str}}</p>{{/histogram}}
+        </div>
+    </section>
+
+    {{! ===== 6. Paginated Per-Topic (KC) Statistics Explorer (8 per page) ===== }}
+    {{#kcexplorer}}
+    <section class="ml-surface mb-4" id="sec-kcs" data-initial-unit="{{initialunit}}" data-per-page="8">
+        <div class="ml-section-head">
+            <div>
+                <h3 class="ml-section-title">Topic (KC) statistics</h3>
+                <p class="ml-section-sub mb-0" data-kc-count>Loading topics...</p>
+            </div>
+            <div class="ml-explorer-controls">
+                <select class="form-select" aria-label="Sort topics" data-kc-sort>
+                    <option value="order">Sort: Course order</option>
+                    <option value="weak">Sort: Most weak learners</option>
+                    <option value="est">Sort: Lowest estimated understanding</option>
+                    <option value="learners">Sort: Most learners assessed</option>
+                </select>
+                <input type="search" class="form-control" placeholder="Search topics..." aria-label="Search topics" data-kc-search>
+            </div>
+        </div>
+
+        <div class="ml-filter-row" role="group" aria-label="Filter topics by unit">
+            {{#unitfilters}}
+            <button type="button" class="ml-filter-pill {{#active}}is-active{{/active}}" data-kc-unit="{{number}}" title="{{name}}">
+                <span>{{short}}</span>
+                {{#weak}}<span class="ml-pill-warn">{{weak}}</span>{{/weak}}
+            </button>
+            {{/unitfilters}}
+            {{#hasmultipleunits}}
+            <button type="button" class="ml-filter-pill" data-kc-unit="all">All units</button>
+            {{/hasmultipleunits}}
+            {{#totalwithweak}}
+            <button type="button" class="ml-filter-pill ml-filter-pill-danger" data-kc-onlyweak>
+                With weak learners ({{totalwithweak}})
+            </button>
+            {{/totalwithweak}}
+        </div>
+
+        <div class="ml-filter-subrow">
+            <div class="ml-chip-group" role="group" aria-label="Filter topics by skill">
+                <button type="button" class="ml-chip is-active" data-kc-skill="all">All skills</button>
+                {{#skillfilters}}
+                <button type="button" class="ml-chip" data-kc-skill="{{slug}}">
+                    <span class="ml-skill-dot" style="background: {{color}}" aria-hidden="true"></span>
+                    {{name}}
+                </button>
+                {{/skillfilters}}
+            </div>
+        </div>
+
+        <div class="ml-kc-list" data-kc-list>
+            {{#rows}}
+            <details class="ml-kc-item"
+                     data-kcid="{{kcid}}"
+                     data-unit="{{unitnumber}}"
+                     data-skill="{{dimensionslug}}"
+                     data-weak="{{weak}}"
+                     data-est="{{prednum}}"
+                     data-learners="{{learners}}"
+                     data-order="{{kcorder}}"
+                     data-search="{{searchtext}}">
+                <summary class="ml-kc-summary">
+                    <div class="ml-kc-main">
+                        <div class="ml-topic-title-line">
+                            <span class="ml-skill-dot" style="background: {{dimensioncolor}}" aria-hidden="true"></span>
+                            <span class="ml-topic-name">{{name}}</span>
+                            <span class="ml-kc-id">{{kcid}}</span>
+                        </div>
+                        <div class="ml-topic-meta">
+                            <span class="ml-unit-tag">{{unitshort}}</span>
+                            <span>{{dimension}}</span>
+                            <span>&middot; {{learners}} learners &middot; accuracy {{acclabel}}</span>
+                        </div>
+                    </div>
+                    <div class="ml-topic-est">
+                        <span class="ml-est-label">Est. understanding</span>
+                        <strong class="ml-est-val">{{predlabel}}</strong>
+                    </div>
+                    <div class="ml-kc-dist" title="Doing well {{strong}}, Getting there {{developing}}, Weak {{weak}}, Started {{started}}">
+                        <div class="ml-segmented-bar ml-segmented-bar-sm">
+                            {{#segments}}
+                            <span class="ml-seg ml-level-{{level}}" style="width: {{width}}%" title="{{label}}"></span>
+                            {{/segments}}
+                        </div>
+                    </div>
+                    <div class="ml-kc-metrics">
+                        {{#hasweak}}<span class="ml-status-pill ml-status-weak">{{weak}} weak</span>{{/hasweak}}
+                        {{^hasweak}}<span class="ml-status-pill ml-status-strong">0 weak</span>{{/hasweak}}
+                    </div>
+                </summary>
+                <div class="ml-kc-drawer">
+                    <div class="ml-kc-breakdown">
+                        <span><i class="ml-dot ml-dot-strong"></i> Doing well: <strong>{{strong}}</strong></span>
+                        <span><i class="ml-dot ml-dot-developing"></i> Getting there: <strong>{{developing}}</strong></span>
+                        <span><i class="ml-dot ml-dot-weak"></i> Needs practice: <strong>{{weak}}</strong></span>
+                        <span><i class="ml-dot ml-dot-started"></i> Just started: <strong>{{started}}</strong></span>
+                        <span class="ms-auto ml-muted">{{totalanswers}} total answers &middot; observed accuracy {{acclabel}}</span>
+                    </div>
+                    {{#hasstruggling}}
+                    <div class="ml-kc-struggling">
+                        <div class="ml-kc-struggling-label">Learners needing practice (lowest first):</div>
+                        <div class="ml-struggling-chips">
+                            {{#struggling}}
+                            <a href="{{url}}" class="ml-student-chip">
+                                <span class="ml-student-chip-name">{{name}}</span>
+                                <span class="ml-student-chip-score">{{score}} ({{pct}})</span>
+                            </a>
+                            {{/struggling}}
+                            {{#moreweak}}
+                            <span class="ml-more-pill">+{{moreweak}} more</span>
+                            {{/moreweak}}
+                        </div>
+                    </div>
+                    {{/hasstruggling}}
+                    {{^hasstruggling}}
+                    <p class="ml-empty mb-0">No learners are currently flagged as weak on this topic.</p>
+                    {{/hasstruggling}}
+                </div>
+            </details>
+            {{/rows}}
+        </div>
+
+        <p class="ml-empty mt-3 mb-0" data-kc-empty hidden>No topics match these filters.</p>
+
+        <div class="ml-pager" data-kc-pager hidden>
+            <button type="button" class="btn btn-sm btn-outline-secondary" data-kc-prev>&larr; Previous</button>
+            <span class="ml-pager-info" data-kc-pageinfo></span>
+            <button type="button" class="btn btn-sm btn-outline-secondary" data-kc-next>Next &rarr;</button>
+        </div>
+    </section>
+    {{/kcexplorer}}
+
+    {{! ===== 7. Learner Roster (Knowledge State Primary, Progress Secondary) ===== }}
+    <section class="ml-surface" id="sec-roster">
+        <div class="ml-section-head">
+            <div>
+                <h3 class="ml-section-title">{{#str}} learners, local_microlearning {{/str}} ({{learnercount}})</h3>
+                <p class="ml-section-sub mb-0">{{#str}} learnerlist_help, local_microlearning {{/str}}</p>
+            </div>
+        </div>
+        <form method="get" action="{{formaction}}" class="ml-listbar mb-3">
+            {{#hidden}}<input type="hidden" name="{{name}}" value="{{value}}">{{/hidden}}
+            <div class="ml-listbar-search">
+                <label class="sr-only" for="ml-search">{{#str}} searchlearner, local_microlearning {{/str}}</label>
+                <input id="ml-search" name="search" type="search" value="{{search}}" class="form-control"
+                       placeholder="{{#str}} searchlearner, local_microlearning {{/str}}">
             </div>
             <div>
-                <label class="form-label small mb-0" for="ml-sort">{{#str}} sortby, local_microlearning {{/str}}</label>
-                <select class="form-select form-select-sm" id="ml-sort" name="sort">
+                <label class="me-1 ml-label-inline" for="ml-sort">{{#str}} sortby, local_microlearning {{/str}}</label>
+                <select id="ml-sort" name="sort" class="form-select d-inline-block w-auto">
                     {{#sorts}}<option value="{{value}}" {{#selected}}selected{{/selected}}>{{name}}</option>{{/sorts}}
                 </select>
             </div>
             <div>
-                <label class="form-label small mb-0" for="ml-perpage">{{#str}} perpage, local_microlearning {{/str}}</label>
-                <select class="form-select form-select-sm" id="ml-perpage" name="perpage">
+                <label class="me-1 ml-label-inline" for="ml-perpage">{{#str}} perpage, local_microlearning {{/str}}</label>
+                <select id="ml-perpage" name="perpage" class="form-select d-inline-block w-auto">
                     {{#perpages}}<option value="{{value}}" {{#selected}}selected{{/selected}}>{{value}}</option>{{/perpages}}
                 </select>
             </div>
-            <button type="submit" class="btn btn-primary btn-sm">{{#str}} apply, local_microlearning {{/str}}</button>
+            <button type="submit" class="btn btn-primary">{{#str}} apply, local_microlearning {{/str}}</button>
+            {{#rangetext}}<span class="ml-section-sub ms-auto">{{rangetext}}</span>{{/rangetext}}
         </form>
+
         <div class="table-responsive">
-        <table class="generaltable ml-learnertable">
-            <thead><tr>
-                <th scope="col">{{#str}} learner, local_microlearning {{/str}}</th>
-                <th scope="col">{{#str}} knowledgeoverview, local_microlearning {{/str}}</th>
-                <th scope="col">{{#str}} tile:assessed, local_microlearning {{/str}}</th>
-                <th scope="col">{{#str}} tile:correct, local_microlearning {{/str}}</th>
-                <th scope="col">{{#str}} courseprogress, local_microlearning {{/str}}</th>
-                <th scope="col">{{#str}} weakestskill, local_microlearning {{/str}}</th>
-                <th scope="col">{{#str}} refreshed, local_microlearning {{/str}}</th>
-            </tr></thead>
-            <tbody>
-                {{#learners}}
-                <tr>
-                    <td class="ml-learnercell">{{{picture}}} <a href="{{url}}">{{name}}</a>{{#simulated}} <span class="badge bg-warning text-dark">{{#str}} population:simulated, local_microlearning {{/str}}</span>{{/simulated}}</td>
-                    <td class="ml-minibar-cell">
-                        <div class="ml-minibar" role="img" aria-label="{{levelsummary}}" title="{{levelsummary}}">
-                            {{#segments}}<span style="width: {{width}}%; background: {{color}}"></span>{{/segments}}
-                        </div>
-                        <div class="small ml-muted"><span class="ml-dot ml-dot-weak" aria-hidden="true"></span>{{weak}} <span class="ml-dot ml-dot-strong ms-2" aria-hidden="true"></span>{{strong}}</div>
-                    </td>
-                    <td>{{answered}}</td>
-                    <td class="ml-cellmeter-cell"><div class="ml-cellmeter">{{#hascorrect}}<div class="ml-meter-track"><div class="ml-meter-fill" style="width: {{correctwidth}}%"></div></div>{{/hascorrect}}<span>{{correct}}</span></div></td>
-                    <td>{{progress}}</td>
-                    <td>{{weakestskill}}</td>
-                    <td class="small">{{refreshed}}{{#pending}} <span class="badge bg-info text-dark">{{#str}} pendingbadge, local_microlearning {{/str}}</span>{{/pending}}</td>
-                </tr>
-                {{/learners}}
-            </tbody>
-        </table>
+            <table class="table table-hover align-middle ml-learners mb-2">
+                <thead>
+                    <tr>
+                        <th>{{#str}} learner, local_microlearning {{/str}}</th>
+                        <th>Est. understanding</th>
+                        <th>Knowledge states</th>
+                        <th>Weakest skill</th>
+                        <th>Topics tried</th>
+                        <th class="text-end">{{#str}} courseprogress, local_microlearning {{/str}}</th>
+                        <th>{{#str}} refreshed, local_microlearning {{/str}}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {{#learners}}
+                    <tr>
+                        <td>
+                            <a href="{{url}}" class="ml-learner-link">
+                                {{{picture}}}
+                                <span>{{name}}</span>
+                            </a>
+                            {{#simulated}}<span class="badge text-bg-secondary ms-1">{{#str}} population:simulated, local_microlearning {{/str}}</span>{{/simulated}}
+                            {{#pending}}<span class="badge bg-info text-dark ms-1">{{#str}} pendingbadge, local_microlearning {{/str}}</span>{{/pending}}
+                        </td>
+                        <td>
+                            {{#hasest}}
+                            <div class="ml-cellmeter">
+                                <span class="ml-mini-bar"><span class="ml-level-strong" style="width: {{estwidth}}%"></span></span>
+                                <span>{{estlabel}}</span>
+                            </div>
+                            {{/hasest}}
+                            {{^hasest}}–{{/hasest}}
+                        </td>
+                        <td title="{{levelsummary}}">
+                            <div class="ml-segmented-bar ml-segmented-bar-sm">
+                                {{#segments}}
+                                <span class="ml-seg ml-level-{{level}}" style="width: {{width}}%"></span>
+                                {{/segments}}
+                            </div>
+                        </td>
+                        <td>{{weakestskill}}</td>
+                        <td class="text-nowrap">{{answered}}</td>
+                        <td class="text-end text-nowrap">{{progress}}</td>
+                        <td class="text-nowrap ml-muted">{{refreshed}}</td>
+                    </tr>
+                    {{/learners}}
+                    {{^learners}}
+                    <tr><td colspan="7" class="ml-muted">{{#str}} nolearnersfound, local_microlearning {{/str}}</td></tr>
+                    {{/learners}}
+                </tbody>
+            </table>
         </div>
-        {{^learners}}<p>{{#str}} nolearnersfound, local_microlearning {{/str}}</p>{{/learners}}
-        <div class="d-flex flex-wrap justify-content-between align-items-center">
-            <span class="small ml-muted">{{rangetext}}</span>
-            {{{pagingbar}}}
-        </div>
-    </div></section>
+        {{{pagingbar}}}
+    </section>
 </div>
+
+<script>
+(function() {
+    var root = document.getElementById('sec-kcs');
+    if (!root) return;
+    var perPage = parseInt(root.getAttribute('data-per-page') || '8', 10);
+    var listEl = root.querySelector('[data-kc-list]');
+    var items = Array.prototype.slice.call(listEl.querySelectorAll('.ml-kc-item'));
+    var countEl = root.querySelector('[data-kc-count]');
+    var emptyEl = root.querySelector('[data-kc-empty]');
+    var searchEl = root.querySelector('[data-kc-search]');
+    var sortEl = root.querySelector('[data-kc-sort]');
+    var pagerEl = root.querySelector('[data-kc-pager]');
+    var prevBtn = root.querySelector('[data-kc-prev]');
+    var nextBtn = root.querySelector('[data-kc-next]');
+    var pageInfoEl = root.querySelector('[data-kc-pageinfo]');
+
+    var state = {
+        unit: String(root.getAttribute('data-initial-unit') || 'all'),
+        skill: 'all',
+        onlyWeak: false,
+        search: '',
+        sort: 'order',
+        page: 1
+    };
+
+    function syncButtons() {
+        root.querySelectorAll('[data-kc-unit]').forEach(function(b) {
+            b.classList.toggle('is-active', !state.onlyWeak && b.getAttribute('data-kc-unit') === state.unit);
+        });
+        root.querySelectorAll('[data-kc-onlyweak]').forEach(function(b) {
+            b.classList.toggle('is-active', state.onlyWeak);
+        });
+        root.querySelectorAll('[data-kc-skill]').forEach(function(b) {
+            b.classList.toggle('is-active', b.getAttribute('data-kc-skill') === state.skill);
+        });
+    }
+
+    function applySort() {
+        var key = state.sort;
+        items.sort(function(a, b) {
+            if (key === 'weak') {
+                return (Number(b.getAttribute('data-weak')) - Number(a.getAttribute('data-weak')))
+                    || (Number(a.getAttribute('data-order')) - Number(b.getAttribute('data-order')));
+            }
+            if (key === 'est') {
+                var aa = Number(a.getAttribute('data-est'));
+                var ba = Number(b.getAttribute('data-est'));
+                if (aa < 0 && ba < 0) return 0;
+                if (aa < 0) return 1;
+                if (ba < 0) return -1;
+                return aa - ba;
+            }
+            if (key === 'learners') {
+                return Number(b.getAttribute('data-learners')) - Number(a.getAttribute('data-learners'));
+            }
+            return (Number(a.getAttribute('data-unit')) - Number(b.getAttribute('data-unit')))
+                || (Number(a.getAttribute('data-order')) - Number(b.getAttribute('data-order')));
+        });
+        items.forEach(function(item) { listEl.appendChild(item); });
+    }
+
+    function applyFilters(resetPage, focusId) {
+        if (resetPage) state.page = 1;
+        applySort();
+        var q = state.search.trim().toLowerCase();
+        var matched = [];
+        items.forEach(function(item) {
+            var okUnit = state.onlyWeak || state.unit === 'all' || item.getAttribute('data-unit') === state.unit;
+            var okSkill = state.skill === 'all' || item.getAttribute('data-skill') === state.skill;
+            var okWeak = !state.onlyWeak || Number(item.getAttribute('data-weak')) > 0;
+            var okSearch = !q || (item.getAttribute('data-search') || '').indexOf(q) !== -1;
+            if (okUnit && okSkill && okWeak && okSearch) {
+                matched.push(item);
+            }
+            item.hidden = true;
+        });
+
+        if (focusId) {
+            var idx = matched.findIndex(function(el) { return el.getAttribute('data-kcid') === focusId; });
+            if (idx >= 0) {
+                state.page = Math.floor(idx / perPage) + 1;
+            }
+        }
+
+        var totalPages = Math.max(1, Math.ceil(matched.length / perPage));
+        if (state.page > totalPages) state.page = totalPages;
+        var start = (state.page - 1) * perPage;
+        var end = Math.min(matched.length, start + perPage);
+        for (var i = start; i < end; i++) {
+            matched[i].hidden = false;
+        }
+
+        if (countEl) {
+            var scope = state.onlyWeak ? 'topics with weak learners'
+                : (state.unit === 'all' ? 'all units' : 'Unit ' + state.unit);
+            countEl.textContent = matched.length === 0
+                ? '0 matching topics (' + scope + ')'
+                : 'Showing ' + (start + 1) + '–' + end + ' of ' + matched.length + ' topics (' + scope + ') — click any row to inspect struggling learners';
+        }
+        if (emptyEl) emptyEl.hidden = matched.length > 0;
+        if (pagerEl) {
+            pagerEl.hidden = totalPages <= 1;
+            if (pageInfoEl) pageInfoEl.textContent = 'Page ' + state.page + ' of ' + totalPages;
+            if (prevBtn) prevBtn.disabled = state.page <= 1;
+            if (nextBtn) nextBtn.disabled = state.page >= totalPages;
+        }
+        syncButtons();
+    }
+
+    root.addEventListener('click', function(e) {
+        var btn = e.target.closest('button');
+        if (!btn) return;
+        if (btn.hasAttribute('data-kc-unit')) {
+            state.onlyWeak = false;
+            state.unit = btn.getAttribute('data-kc-unit');
+            applyFilters(true);
+        } else if (btn.hasAttribute('data-kc-onlyweak')) {
+            state.onlyWeak = true;
+            state.unit = 'all';
+            applyFilters(true);
+        } else if (btn.hasAttribute('data-kc-skill')) {
+            state.skill = btn.getAttribute('data-kc-skill');
+            applyFilters(true);
+        } else if (btn.hasAttribute('data-kc-prev') && state.page > 1) {
+            state.page--;
+            applyFilters(false);
+        } else if (btn.hasAttribute('data-kc-next')) {
+            state.page++;
+            applyFilters(false);
+        }
+    });
+
+    if (searchEl) {
+        searchEl.addEventListener('input', function() {
+            state.search = searchEl.value || '';
+            if (state.search.trim().length > 0 && state.unit !== 'all') {
+                state.unit = 'all';
+                state.onlyWeak = false;
+            }
+            applyFilters(true);
+        });
+    }
+    if (sortEl) {
+        sortEl.addEventListener('change', function() {
+            state.sort = sortEl.value;
+            applyFilters(true);
+        });
+    }
+
+    document.querySelectorAll('[data-kc-jump-unit]').forEach(function(el) {
+        el.addEventListener('click', function() {
+            state.onlyWeak = false;
+            state.unit = el.getAttribute('data-kc-jump-unit');
+            state.skill = el.hasAttribute('data-kc-jump-skill') ? el.getAttribute('data-kc-jump-skill') : 'all';
+            var targetId = el.getAttribute('data-kc-jump-id');
+            applyFilters(true, targetId);
+            if (targetId) {
+                var target = listEl.querySelector('[data-kcid="' + targetId + '"]');
+                if (target) {
+                    target.open = true;
+                    target.scrollIntoView({behavior: 'smooth', block: 'center'});
+                    return;
+                }
+            }
+            root.scrollIntoView({behavior: 'smooth', block: 'start'});
+        });
+    });
+
+    applyFilters(true);
+})();
+</script>

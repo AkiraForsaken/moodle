@@ -1,18 +1,5 @@
 <?php
 // This file is part of Moodle - http://moodle.org/
-//
-// Moodle is free software: you can redistribute it and/or modify
-// it under the terms of the GNU General Public License as published by
-// the Free Software Foundation, either version 3 of the License, or
-// (at your option) any later version.
-//
-// Moodle is distributed in the hope that it will be useful,
-// but WITHOUT ANY WARRANTY; without even the implied warranty of
-// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-// GNU General Public License for more details.
-//
-// You should have received a copy of the GNU General Public License
-// along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
 
 namespace local_microlearning\output;
 
@@ -22,50 +9,34 @@ use renderer_base;
 use templatable;
 
 /**
- * A group of learners at a glance (teachers and managers): the whole course, one
- * population, or one Moodle group. Charts summarise everyone in the selection;
- * the learner list below them is paginated, searchable and sortable.
+ * Course-level teacher & admin overview powered by KT Knowledge State:
+ * (1) Class Knowledge State Doughnut, (2) Unit x Knowledge Level Stacked Bar,
+ * (3) Unit x Skill Estimated Understanding Heatmap, (4) Skill Estimated Understanding bar chart,
+ * (5) Learner Distribution by Estimated Understanding %, and (6) Paginated Topic (KC)
+ * Explorer + Learner Roster foregrounding estimated mastery.
  *
  * @package    local_microlearning
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class cohort_page implements renderable, templatable {
-    /** @var int A cohort mean needs at least this many learners with answers. */
     const MIN_COHORT = 5;
-
-    /** @var string[] Sort keys of the learner list. */
     const SORTS = ['weak', 'correct', 'answered', 'name', 'refreshed'];
 
-    /** @var \stdClass */
     protected $course;
-
-    /** @var \stdClass */
     protected $snapshot;
-
-    /** @var string|null */
     protected $population;
-
-    /** @var int|null Moodle group. */
     protected $groupid;
-
-    /** @var array List options: page, perpage, search, sort. */
     protected $list;
-
-    /** @var \moodle_url Base URL of the page (with the filters). */
     protected $baseurl;
 
-    /**
-     * Constructor.
-     *
-     * @param \stdClass $course
-     * @param \stdClass $snapshot
-     * @param string|null $population Show one population only.
-     * @param int|null $groupid Show one Moodle group only.
-     * @param array $list ['page' => int, 'perpage' => int, 'search' => string, 'sort' => string]
-     * @param \moodle_url $baseurl
-     */
-    public function __construct(\stdClass $course, \stdClass $snapshot, ?string $population, ?int $groupid,
-            array $list, \moodle_url $baseurl) {
+    public function __construct(
+        \stdClass $course,
+        \stdClass $snapshot,
+        ?string $population,
+        ?int $groupid,
+        array $list,
+        \moodle_url $baseurl
+    ) {
         $this->course = $course;
         $this->snapshot = $snapshot;
         $this->population = $population;
@@ -74,12 +45,6 @@ class cohort_page implements renderable, templatable {
         $this->baseurl = $baseurl;
     }
 
-    /**
-     * Template context.
-     *
-     * @param renderer_base $output
-     * @return array
-     */
     public function export_for_template(renderer_base $output): array {
         $learners = repository::cohort($this->snapshot->id, $this->population, $this->groupid);
         $answers = array_sum(array_column($learners, 'answers'));
@@ -87,92 +52,222 @@ class cohort_page implements renderable, templatable {
         $withanswers = count(array_filter($learners, fn($l) => $l->answers > 0));
         $withweak = count(array_filter($learners, fn($l) => $l->weaktopics > 0));
         $progress = array_filter(array_map(fn($l) => $l->courseprogress, $learners), fn($v) => $v !== null);
-        [$units, $dimensions] = $this->structure();
+
+        $kcstats = repository::cohort_kc_stats($this->snapshot->id, $this->population, $this->groupid);
+        $weaklearners = repository::weak_learners_by_kc($this->snapshot->id, $this->population, $this->groupid, 8);
+        [$units, $dimensions] = $this->structure_from_stats($kcstats);
+        $kcexplorer = $this->kc_explorer($kcstats, $weaklearners, $units, $dimensions);
         $levelcounts = repository::cohort_level_counts($this->snapshot->id, $this->population, $this->groupid);
+
+        $learnerpreds = array_filter(
+            array_map(fn($l) => $l->meanpredicted !== null ? (float) $l->meanpredicted : null, $learners),
+            fn($v) => $v !== null
+        );
+        $meanest = !empty($learnerpreds) ? array_sum($learnerpreds) / count($learnerpreds) : null;
+
+        $unitlabels = array_combine(
+            array_keys($units),
+            array_map(fn($n) => get_string('unitn', 'local_microlearning', $n), array_keys($units))
+        );
+        $unitchart = knowledge_display::unit_level_chart(
+            $output,
+            $unitlabels,
+            repository::cohort_unit_level_counts($this->snapshot->id, $this->population, $this->groupid),
+            get_string('learnertopics', 'local_microlearning')
+        );
 
         return [
             'tiles' => [
-                ['label' => get_string('learners', 'local_microlearning'), 'value' => count($learners),
-                    'color' => knowledge_display::DIMENSION_COLORS[0]],
-                ['label' => get_string('tile:withanswers', 'local_microlearning'), 'value' => $withanswers,
-                    'color' => knowledge_display::DIMENSION_COLORS[2]],
-                ['label' => get_string('tile:correct', 'local_microlearning'),
+                [
+                    'label' => 'Mean estimated understanding',
+                    'value' => $meanest !== null ? round(100 * $meanest) . '%' : '–',
+                    'sub' => 'Across learners with assessed topics',
+                    'accent' => true,
+                ],
+                [
+                    'label' => get_string('tile:withweak', 'local_microlearning'),
+                    'value' => (string) $withweak,
+                    'sub' => count($learners) ? round(100 * $withweak / count($learners)) . '% of learners need practice' : '',
+                    'warn' => $withweak > 0,
+                ],
+                [
+                    'label' => get_string('learners', 'local_microlearning'),
+                    'value' => (string) count($learners),
+                    'sub' => "{$withanswers} active · avg progress "
+                        . ($progress ? knowledge_display::percent(array_sum($progress) / count($progress)) : '–'),
+                ],
+                [
+                    'label' => 'Observed accuracy (history)',
                     'value' => $answers ? knowledge_display::percent($correct / $answers) : '–',
-                    'detail' => get_string('tile:correct_detail', 'local_microlearning',
-                        (object) ['correct' => $correct, 'answers' => $answers]),
-                    'color' => knowledge_display::LEVEL_COLORS['strong']],
-                ['label' => get_string('tile:meanprogress', 'local_microlearning'),
-                    'value' => $progress ? knowledge_display::percent(array_sum($progress) / count($progress)) : '–',
-                    'color' => knowledge_display::DIMENSION_COLORS[3]],
-                ['label' => get_string('tile:withweak', 'local_microlearning'), 'value' => $withweak,
-                    'color' => knowledge_display::LEVEL_COLORS['weak']],
+                    'sub' => $answers ? number_format($correct) . ' / ' . number_format($answers) . ' answers' : 'No answers yet',
+                ],
             ],
+            'levels' => knowledge_display::segmented_levels($levelcounts),
             'leveldoughnut' => knowledge_display::level_doughnut($output, $levelcounts,
                 get_string('triedlevels', 'local_microlearning')),
+            'unitchart' => $unitchart,
             'untried' => (int) ($levelcounts['not_assessed'] ?? 0) + (int) ($levelcounts[''] ?? 0),
-            'levelguide' => knowledge_display::level_guide(),
-            'unitchart' => knowledge_display::unit_level_chart($output,
-                array_combine(array_keys($units), array_map(fn($n) => get_string('unitn', 'local_microlearning', $n),
-                    array_keys($units))),
-                repository::cohort_unit_level_counts($this->snapshot->id, $this->population, $this->groupid),
-                get_string('learnertopics', 'local_microlearning')),
-            'dimensionchart' => $this->dimension_chart($output, $dimensions),
-            'histogram' => $this->histogram($output, $learners),
             'heatmap' => $this->heatmap($units, $dimensions),
             'ramplegend' => knowledge_display::ramp_legend(),
-            'hardest' => $this->hardest(),
+            'hardest' => $this->hardest($dimensions),
+            'dimensionchart' => $this->dimension_chart($output, $dimensions),
+            'histogram' => $this->histogram($output, $learners),
+            'kcexplorer' => $kcexplorer,
         ] + $this->learner_list($output, $learners);
     }
 
-    /**
-     * Units (number => name) and dimensions of the course, from one learner's rows.
-     *
-     * @return array [units, dimensions]
-     */
-    protected function structure(): array {
-        global $DB;
-        $any = $DB->get_field_select('local_microlearning_kcstate', 'MIN(userid)', 'snapshotid = ?', [$this->snapshot->id]);
-        $states = $any ? repository::kc_states($this->snapshot->id, (int) $any) : [];
-        usort($states, fn($a, $b) => [(int) $a->unitnumber, (int) $a->kcorder] <=> [(int) $b->unitnumber, (int) $b->kcorder]);
+    protected function structure_from_stats(array $kcstats): array {
         $units = [];
         $dimensions = [];
-        foreach ($states as $state) {
-            if ($state->unitnumber === null || $state->kcdimension === null) {
-                continue; // A KC without a unit or dimension (unmapped) has no cell in the grid.
+        foreach ($kcstats as $row) {
+            if ($row->unitnumber !== null && !isset($units[(int) $row->unitnumber])) {
+                $units[(int) $row->unitnumber] = $row->topic ?: get_string('unitn', 'local_microlearning', $row->unitnumber);
             }
-            $units[(int) $state->unitnumber] = $units[(int) $state->unitnumber] ?? $state->topic;
-            $dimensions[$state->kcdimension] = true;
+            if ($row->kcdimension) {
+                $dimensions[$row->kcdimension] = true;
+            }
         }
+        ksort($units);
         return [$units, array_keys($dimensions)];
     }
 
+    protected function kc_explorer(array $kcstats, array $weaklearners, array $units, array $dimensions): array {
+        $initialunit = array_key_first($units) ?? 0;
+        $unitweak = [];
+        $rows = [];
+        $totalwithweak = 0;
+
+        foreach ($kcstats as $kc) {
+            $unitnum = (int) ($kc->unitnumber ?? 0);
+            $learners = (int) $kc->learners;
+            $strong = (int) $kc->strongcount;
+            $dev = (int) $kc->developingcount;
+            $weak = (int) $kc->weakcount;
+            $started = (int) $kc->startedcount;
+            if ($weak > 0) {
+                $totalwithweak++;
+                $unitweak[$unitnum] = ($unitweak[$unitnum] ?? 0) + 1;
+            }
+            $acc = $kc->meanaccuracy !== null ? (float) $kc->meanaccuracy : null;
+            $accpct = $acc !== null ? (int) round(100 * $acc) : -1;
+            $pred = $kc->meanpredicted !== null ? (int) round(100 * (float) $kc->meanpredicted) : -1;
+            $denom = max(1, $learners);
+
+            $segments = [];
+            foreach (['strong' => $strong, 'developing' => $dev, 'weak' => $weak, 'started' => $started] as $lvl => $cnt) {
+                if ($cnt > 0) {
+                    $segments[] = [
+                        'level' => $lvl,
+                        'width' => round(100 * $cnt / $denom, 1),
+                        'label' => knowledge_display::level_name($lvl) . ': ' . $cnt,
+                    ];
+                }
+            }
+
+            $struggling = [];
+            foreach ($weaklearners[$kc->kcid] ?? [] as $wl) {
+                $struggling[] = [
+                    'name' => fullname($wl),
+                    'url' => (new \moodle_url('/local/microlearning/profile.php', [
+                        'id' => $this->course->id,
+                        'userid' => (int) $wl->userid,
+                    ]))->out(false),
+                    'score' => "{$wl->correctcount}/{$wl->attemptcount}",
+                    'pct' => round(100 * (float) ($wl->predictedcorrectness ?? $wl->observedaccuracy)) . '%',
+                ];
+            }
+
+            $rows[] = [
+                'kcid' => $kc->kcid,
+                'name' => $kc->kcname,
+                'searchtext' => \core_text::strtolower($kc->kcname . ' ' . $kc->kcid . ' ' . $kc->kcdimension . ' ' . ($kc->topic ?? '')),
+                'unitnumber' => $unitnum,
+                'unitshort' => get_string('unitn', 'local_microlearning', $unitnum),
+                'dimensionslug' => $kc->kcdimension,
+                'dimension' => knowledge_display::dimension_name($kc->kcdimension),
+                'dimensioncolor' => knowledge_display::dimension_color((string) $kc->kcdimension, $dimensions),
+                'learners' => $learners,
+                'totalanswers' => (int) $kc->totalanswers,
+                'accnum' => $accpct,
+                'acclabel' => $acc !== null ? "{$accpct}%" : '–',
+                'prednum' => $pred,
+                'predlabel' => $pred >= 0 ? "{$pred}%" : '–',
+                'strong' => $strong,
+                'developing' => $dev,
+                'weak' => $weak,
+                'hasweak' => $weak > 0,
+                'started' => $started,
+                'segments' => $segments,
+                'struggling' => $struggling,
+                'hasstruggling' => !empty($struggling),
+                'moreweak' => max(0, $weak - count($struggling)),
+                'kcorder' => (int) ($kc->kcorder ?? 999),
+            ];
+        }
+
+        $unitfilters = array_map(fn($n) => [
+            'number' => $n,
+            'short' => get_string('unitn', 'local_microlearning', $n),
+            'name' => $units[$n],
+            'active' => $n === $initialunit,
+            'weak' => $unitweak[$n] ?? 0,
+        ], array_keys($units));
+
+        $skillfilters = array_map(fn($d) => [
+            'slug' => $d,
+            'name' => knowledge_display::dimension_name($d),
+            'color' => knowledge_display::dimension_color($d, $dimensions),
+        ], $dimensions);
+
+        return [
+            'initialunit' => $initialunit,
+            'unitfilters' => $unitfilters,
+            'hasmultipleunits' => count($unitfilters) > 1,
+            'skillfilters' => $skillfilters,
+            'totalwithweak' => $totalwithweak,
+            'totalcount' => count($rows),
+            'rows' => $rows,
+        ];
+    }
+
     /**
-     * Mean share of correct answers per skill over the selection (at least MIN_COHORT learners).
-     *
-     * @param renderer_base $output
-     * @param string[] $dimensions
-     * @return string|null
+     * Class mean KT estimated understanding per skill (min MIN_COHORT learners).
      */
     protected function dimension_chart(renderer_base $output, array $dimensions): ?string {
         $means = repository::cohort_dimension_means($this->snapshot->id, $this->population, self::MIN_COHORT,
             $this->groupid);
-        return knowledge_display::dimension_chart($output, $dimensions,
-            array_map(fn($row) => (float) $row->mean, $means), get_string('chart:groupmean', 'local_microlearning'));
+        $values = array_map(fn($row) => (float) ($row->meanpredicted ?? $row->mean), $means);
+        if (!array_filter($values, fn($v) => $v !== null)) {
+            return null;
+        }
+        $series = new \core\chart_series('Mean estimated understanding (%)',
+            array_map(fn($d) => isset($values[$d]) ? round(100 * $values[$d]) : null, $dimensions));
+        $series->set_colors(array_map(fn($d) => knowledge_display::dimension_color($d, $dimensions), $dimensions));
+        $chart = new \core\chart_bar();
+        $chart->set_horizontal(true);
+        $chart->add_series($series);
+        $chart->set_legend_options(['display' => false]);
+        $chart->set_labels(array_map([knowledge_display::class, 'dimension_name'], $dimensions));
+        $axis = $chart->get_xaxis(0, true);
+        $axis->set_min(0);
+        $axis->set_max(100);
+        $axis->set_stepsize(20);
+        $axis->set_label('Estimated understanding (%)');
+        return $output->render($chart);
     }
 
     /**
-     * How many learners reach each band of correct answers (learners with answers only).
-     *
-     * @param renderer_base $output
-     * @param \stdClass[] $learners
-     * @return string|null
+     * Distribution of active learners by mean KT estimated understanding band.
      */
     protected function histogram(renderer_base $output, array $learners): ?string {
         $bins = array_fill(0, 5, 0);
         $any = false;
         foreach ($learners as $learner) {
             if ($learner->answers > 0) {
-                $bins[min(4, (int) floor(5 * $learner->correct / $learner->answers))]++;
+                $val = $learner->meanpredicted !== null
+                    ? (float) $learner->meanpredicted
+                    : ($learner->correct / $learner->answers);
+                $bins[min(4, max(0, (int) floor(5 * $val)))]++;
                 $any = true;
             }
         }
@@ -185,7 +280,7 @@ class cohort_page implements renderable, templatable {
         $chart->add_series($series);
         $chart->set_labels(array_map(fn($i) => (20 * $i) . '–' . (20 * ($i + 1)) . ' %', range(0, 4)));
         $chart->set_legend_options(['display' => false]);
-        $chart->get_xaxis(0, true)->set_label(get_string('tile:correct', 'local_microlearning'));
+        $chart->get_xaxis(0, true)->set_label('Mean estimated understanding');
         $axis = $chart->get_yaxis(0, true);
         $axis->set_label(get_string('learners', 'local_microlearning'));
         $axis->set_min(0);
@@ -193,11 +288,7 @@ class cohort_page implements renderable, templatable {
     }
 
     /**
-     * Unit x dimension grid of the selection's mean share of correct answers.
-     *
-     * @param array $units
-     * @param string[] $dimensions
-     * @return array
+     * Unit x Skill heatmap powered by class mean KT estimated understanding (accuracy in tooltip).
      */
     protected function heatmap(array $units, array $dimensions): array {
         $means = [];
@@ -207,46 +298,49 @@ class cohort_page implements renderable, templatable {
         }
         $rows = [];
         foreach ($units as $number => $name) {
-            $row = ['name' => $name, 'cells' => []];
+            $row = ['number' => $number, 'name' => $name, 'cells' => []];
             foreach ($dimensions as $dimension) {
                 $cell = $means[$number][$dimension] ?? null;
+                $est = $cell ? (float) ($cell->meanpredicted ?? $cell->mean) : null;
                 $detail = $cell ? get_string('heat:learners', 'local_microlearning', (int) $cell->learners) : '';
                 $tooltip = knowledge_display::dimension_name($dimension) . ' · ' . $name . ': ' . ($cell
-                    ? knowledge_display::percent($cell->mean) . ' ' . get_string('heat:correct', 'local_microlearning')
-                        . ', ' . $detail
+                    ? knowledge_display::percent($est) . ' estimated understanding (observed accuracy '
+                        . knowledge_display::percent($cell->mean) . '), ' . $detail
                     : get_string('heat:toofew', 'local_microlearning', self::MIN_COHORT));
-                $row['cells'][] = knowledge_display::heat_cell($cell ? (float) $cell->mean : null, $detail, $tooltip);
+                $row['cells'][] = knowledge_display::heat_cell($est, $detail, $tooltip) + [
+                    'unitnumber' => $number,
+                    'dimensionslug' => $dimension,
+                ];
             }
             $rows[] = $row;
         }
-        return ['columns' => array_map(fn($d) => ['name' => knowledge_display::dimension_name($d)], $dimensions),
-            'rows' => $rows];
+        return [
+            'columns' => array_map(fn($d) => [
+                'slug' => $d,
+                'name' => knowledge_display::dimension_name($d),
+                'color' => knowledge_display::dimension_color($d, $dimensions),
+            ], $dimensions),
+            'rows' => $rows,
+        ];
     }
 
-    /**
-     * Topics with the most learners at the weak level, as a meter list.
-     *
-     * @return array
-     */
-    protected function hardest(): array {
-        $topics = repository::weak_kcs($this->snapshot->id, 8, $this->population, $this->groupid);
+    protected function hardest(array $dimensions): array {
+        $topics = repository::weak_kcs($this->snapshot->id, 6, $this->population, $this->groupid);
         return array_map(fn($kc) => [
+            'kcid' => $kc->kcid,
             'name' => $kc->kcname,
-            'detail' => knowledge_display::dimension_name($kc->kcdimension) . ' · ' . ($kc->topic ?? ''),
+            'unitnumber' => (int) ($kc->unitnumber ?? 0),
+            'dimensionslug' => $kc->kcdimension,
+            'dimensioncolor' => knowledge_display::dimension_color((string) $kc->kcdimension, $dimensions),
+            'detail' => knowledge_display::dimension_name($kc->kcdimension) . ' · '
+                . get_string('unitn', 'local_microlearning', (int) ($kc->unitnumber ?? 0)),
             'width' => $kc->learners ? round(100 * $kc->concerns / $kc->learners) : 0,
-            'figure' => get_string('hardest:figure', 'local_microlearning',
-                (object) ['weak' => (int) $kc->concerns, 'learners' => (int) $kc->learners]),
-            'mean' => knowledge_display::percent($kc->meanaccuracy),
+            'weak' => (int) $kc->concerns,
+            'learners' => (int) $kc->learners,
+            'meanest' => knowledge_display::percent($kc->meanpredicted ?? $kc->meanaccuracy),
         ], $topics);
     }
 
-    /**
-     * One page of the learner list, after search and sort.
-     *
-     * @param renderer_base $output
-     * @param \stdClass[] $learners Everyone in the selection.
-     * @return array
-     */
     protected function learner_list(renderer_base $output, array $learners): array {
         $search = trim(\core_text::strtolower($this->list['search']));
         if ($search !== '') {
@@ -254,13 +348,15 @@ class cohort_page implements renderable, templatable {
                 fn($l) => str_contains(\core_text::strtolower(fullname($l)), $search)));
         }
         $sort = in_array($this->list['sort'], self::SORTS) ? $this->list['sort'] : 'weak';
-        $accuracy = fn($l) => $l->answers ? $l->correct / $l->answers : -1;
+        $estscore = fn($l) => $l->meanpredicted !== null
+            ? (float) $l->meanpredicted
+            : ($l->answers ? $l->correct / $l->answers : -1);
         usort($learners, match ($sort) {
-            'correct' => fn($a, $b) => [$accuracy($a), fullname($a)] <=> [$accuracy($b), fullname($b)],
+            'correct' => fn($a, $b) => [$estscore($a), fullname($a)] <=> [$estscore($b), fullname($b)],
             'answered' => fn($a, $b) => [-(int) $a->topicsanswered, fullname($a)] <=> [-(int) $b->topicsanswered, fullname($b)],
             'name' => fn($a, $b) => strnatcasecmp(fullname($a), fullname($b)),
             'refreshed' => fn($a, $b) => [-(int) $a->timerefreshed, fullname($a)] <=> [-(int) $b->timerefreshed, fullname($b)],
-            default => fn($a, $b) => [-(int) $a->weaktopics, fullname($a)] <=> [-(int) $b->weaktopics, fullname($b)],
+            default => fn($a, $b) => [-(int) $a->weaktopics, $estscore($a), fullname($a)] <=> [-(int) $b->weaktopics, $estscore($b), fullname($b)],
         });
 
         $total = count($learners);
@@ -283,50 +379,62 @@ class cohort_page implements renderable, templatable {
             $segments = [];
             foreach ($levels as $level => $count) {
                 if ($count) {
-                    $segments[] = knowledge_display::level_badge($level) + ['count' => $count,
-                        'width' => round(100 * $count / $topics, 2)];
+                    $segments[] = knowledge_display::level_badge($level) + [
+                        'count' => $count,
+                        'width' => round(100 * $count / $topics, 2),
+                    ];
                 }
             }
+            $est = $learner->meanpredicted !== null ? (float) $learner->meanpredicted : null;
+            $weakdimscore = $dimension ? ($dimension->meanpredicted ?? $dimension->meanobserved) : null;
             $rows[] = [
                 'name' => fullname($learner),
-                // Profile rows carry the profile's id; the picture needs the user's.
                 'picture' => $output->user_picture((object) (['id' => (int) $learner->userid] + (array) $learner),
-                    ['size' => 30, 'link' => false]),
+                    ['size' => 32, 'link' => false]),
                 'url' => (new \moodle_url('/local/microlearning/profile.php',
                     ['id' => $this->course->id, 'userid' => $learner->userid]))->out(false),
                 'simulated' => $learner->population === repository::POPULATION_SIMULATED,
                 'answered' => "{$learner->topicsanswered} / {$learner->topics}",
-                'correct' => $learner->answers ? knowledge_display::percent($learner->correct / $learner->answers) : '–',
-                'correctwidth' => $learner->answers ? round(100 * $learner->correct / $learner->answers) : 0,
-                'hascorrect' => $learner->answers > 0,
+                'estlabel' => $est !== null ? knowledge_display::percent($est) : '–',
+                'estwidth' => $est !== null ? round(100 * $est) : 0,
+                'hasest' => $est !== null,
                 'segments' => $segments,
                 'levelsummary' => implode(', ', array_map(fn($s) => "{$s['name']}: {$s['count']}", $segments)),
                 'weak' => (int) $learner->weaktopics,
                 'strong' => (int) $learner->strongtopics,
                 'progress' => knowledge_display::percent($learner->courseprogress),
                 'weakestskill' => $dimension ? knowledge_display::dimension_name($dimension->dimension) . ' ('
-                    . knowledge_display::percent($dimension->meanobserved) . ')' : '–',
+                    . knowledge_display::percent($weakdimscore) . ')' : '–',
                 'refreshed' => $learner->timerefreshed ? userdate($learner->timerefreshed,
                     get_string('strftimedatetimeshort', 'langconfig')) : '–',
                 'pending' => isset($pendingusers[(int) $learner->userid]),
             ];
         }
 
-        $listurl = new \moodle_url($this->baseurl, ['search' => $this->list['search'], 'sort' => $sort,
-            'perpage' => $perpage]);
+        $listurl = new \moodle_url($this->baseurl, [
+            'search' => $this->list['search'],
+            'sort' => $sort,
+            'perpage' => $perpage,
+        ]);
         return [
             'learners' => $rows,
             'learnercount' => $total,
             'pagingbar' => $output->render(new \paging_bar($total, $page, $perpage, $listurl)),
             'search' => $this->list['search'],
-            'sorts' => array_map(fn($key) => ['value' => $key, 'name' => get_string('sort:' . $key, 'local_microlearning'),
-                'selected' => $key === $sort], self::SORTS),
+            'sorts' => array_map(fn($key) => [
+                'value' => $key,
+                'name' => $key === 'correct' ? 'Lowest estimated understanding' : get_string('sort:' . $key, 'local_microlearning'),
+                'selected' => $key === $sort,
+            ], self::SORTS),
             'perpages' => array_map(fn($n) => ['value' => $n, 'selected' => $n === $perpage], [10, 25, 50, 100]),
             'formaction' => $this->baseurl->out_omit_querystring(),
             'hidden' => array_map(fn($k, $v) => ['name' => $k, 'value' => $v],
                 array_keys($this->baseurl->params()), array_values($this->baseurl->params())),
             'rangetext' => $total ? get_string('showingrange', 'local_microlearning', (object) [
-                'from' => $page * $perpage + 1, 'to' => min($total, ($page + 1) * $perpage), 'total' => $total]) : '',
+                'from' => $page * $perpage + 1,
+                'to' => min($total, ($page + 1) * $perpage),
+                'total' => $total,
+            ]) : '',
         ];
     }
 }
