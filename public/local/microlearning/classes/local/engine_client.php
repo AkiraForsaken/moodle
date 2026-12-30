@@ -220,7 +220,13 @@ class engine_client {
             'CURLOPT_FOLLOWLOCATION' => 0];
         $url = $this->url . $path;
         if ($savepath !== null) {
-            $curl->download_one($url, null, $options + ['filepath' => $savepath]);
+            $downloaded = $curl->download_one($url, null, $options + ['filepath' => $savepath]);
+            if ($downloaded !== true) {
+                $detail = is_string($downloaded) && $downloaded !== ''
+                    ? $downloaded
+                    : ($curl->error ?: 'download failed');
+                throw new \moodle_exception('errorengine', 'local_microlearning', '', $detail);
+            }
         } else if ($method === 'POST') {
             $curl->setHeader(['Content-Type: application/json']);
             $body = $curl->post($url, '{}', $options);

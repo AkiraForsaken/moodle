@@ -59,10 +59,11 @@ class observer {
         self::guarded(function () use ($event) {
             // Completion events name the learner as the related user.
             $userid = (int) ($event->relateduserid ?: $event->userid);
-            $course = self::course_with_snapshot((int) $event->courseid);
-            if (!$course || !$userid || self::pending($course->id, $userid)) {
+            $found = self::course_with_snapshot((int) $event->courseid);
+            if (!$found || !$userid || self::pending($found[0]->id, $userid)) {
                 return;
             }
+            $course = $found[0];
             $window = new recommendation_window($course, $userid);
             if ($window->has_profile() && $window->needs_refresh()) {
                 self::request($course->id, $userid, self::REASON_LIST_DONE);
@@ -80,11 +81,11 @@ class observer {
             global $CFG, $DB;
             require_once($CFG->libdir . '/gradelib.php');
             $userid = (int) ($event->relateduserid ?: $event->userid);
-            $course = self::course_with_snapshot((int) $event->courseid);
-            if (!$course || !$userid
-                    || !repository::profile(repository::active_snapshot($course->id)->id, $userid)) {
+            $found = self::course_with_snapshot((int) $event->courseid);
+            if (!$found || !$userid || !repository::profile($found[1]->id, $userid)) {
                 return;
             }
+            $course = $found[0];
             $attempt = $DB->get_record('quiz_attempts', ['id' => $event->objectid], 'id, quiz, sumgrades, preview');
             if ($attempt && !empty($attempt->preview)) {
                 return; // A teacher's preview is not learner evidence.
@@ -118,12 +119,12 @@ class observer {
     public static function learner_enrolled(\core\event\base $event): void {
         self::guarded(function () use ($event) {
             $userid = (int) $event->relateduserid;
-            $course = self::course_with_snapshot((int) $event->courseid);
-            if (!$course || !$userid || self::pending($course->id, $userid)
-                    || !self::is_learner($course->id, $userid)) {
+            $found = self::course_with_snapshot((int) $event->courseid);
+            if (!$found || !$userid || self::pending($found[0]->id, $userid)
+                    || !self::is_learner($found[0]->id, $userid)) {
                 return;
             }
-            $snapshot = repository::active_snapshot($course->id);
+            [$course, $snapshot] = $found;
             if (!repository::profile($snapshot->id, $userid)) {
                 self::request($course->id, $userid, self::REASON_NEW_LEARNER);
             }
@@ -165,14 +166,22 @@ class observer {
             if (!$renew) {
                 return false;
             }
-            $DB->set_field_select('local_microlearning_refresh', 'timecreated', time(),
-                'courseid = :courseid AND userid = :userid AND timeprocessed IS NULL',
-                ['courseid' => $courseid, 'userid' => $userid]);
-            $DB->set_field_select('local_microlearning_refresh', 'reason', $reason,
-                'courseid = :courseid AND userid = :userid AND timeprocessed IS NULL',
-                ['courseid' => $courseid, 'userid' => $userid]);
+            $now = time();
+            $DB->execute(
+                'UPDATE {local_microlearning_refresh}
+                    SET timecreated = :timecreated, reason = :reason
+                  WHERE courseid = :courseid AND userid = :userid AND timeprocessed IS NULL',
+                [
+                    'timecreated' => $now,
+                    'reason' => $reason,
+                    'courseid' => $courseid,
+                    'userid' => $userid,
+                ]
+            );
             if (local\engine_client::configured()) {
-                task\refresh_learner::queue($courseid, $userid, 'renewed');
+                // Bucket renewals per minute so distinct renewals do not collapse onto a
+                // constant tag while rapid submissions stay bounded in task_adhoc.
+                task\refresh_learner::queue($courseid, $userid, 'renewed-' . intdiv($now, 60));
             }
             return true;
         }
@@ -235,19 +244,20 @@ class observer {
     }
 
     /**
-     * The course record if refreshing is on and the course has an active snapshot.
+     * The course record and its active snapshot if refreshing is on.
      *
      * @param int $courseid
-     * @return \stdClass|null
+     * @return array|null [course, snapshot] or null
      */
-    protected static function course_with_snapshot(int $courseid): ?\stdClass {
+    protected static function course_with_snapshot(int $courseid): ?array {
         if ($courseid <= SITEID || get_config('local_microlearning', 'refreshenabled') === '0') {
             return null;
         }
-        if (!repository::active_snapshot($courseid)) {
+        $snapshot = repository::active_snapshot($courseid);
+        if (!$snapshot) {
             return null;
         }
-        return get_course($courseid);
+        return [get_course($courseid), $snapshot];
     }
 
     /**

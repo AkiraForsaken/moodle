@@ -468,9 +468,9 @@ class recommendation_window {
                   FROM {logstore_standard_log}
                  WHERE userid = :userid AND contextlevel = :level AND contextinstanceid $insql
                        AND crud = 'r' AND timecreated > :since
-                       AND " . $DB->sql_like('eventname', ':viewed', false, false);
+                       AND action = :action AND target = :target";
         $params += ['userid' => $this->userid, 'level' => CONTEXT_MODULE, 'since' => $since,
-            'viewed' => '%course_module_viewed'];
+            'action' => 'viewed', 'target' => 'course_module'];
         return array_fill_keys(array_map('intval', $DB->get_fieldset_sql($sql, $params)), true);
     }
 

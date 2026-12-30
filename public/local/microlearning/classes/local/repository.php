@@ -159,7 +159,7 @@ class repository {
         global $DB;
         // Average KT estimated understanding strictly over assessed KCs (attemptcount > 0)
         // so untried cold-start priors (44.5%) never skew a learner's weakest skill.
-        $sql = "SELECT CONCAT(k.userid, ':', k.kcdimension) AS uniq,
+        $sql = "SELECT " . $DB->sql_concat('k.userid', "':'", 'k.kcdimension') . " AS uniq,
                        k.userid,
                        k.kcdimension AS dimension,
                        AVG(k.observedaccuracy) AS meanobserved,
@@ -382,7 +382,8 @@ class repository {
         global $DB;
         $params = ['snapshotid' => $snapshotid, 'minlearners' => $minlearners];
         $where = self::learner_filter('p', $population, $groupid, $params);
-        $sql = "SELECT CONCAT(sub.unitnumber, ':', sub.kcdimension) AS uniq,
+        $uniq = $DB->sql_concat('sub.unitnumber', "':'", 'sub.kcdimension');
+        $sql = "SELECT $uniq AS uniq,
                        sub.unitnumber,
                        sub.kcdimension,
                        AVG(sub.obs) AS mean,

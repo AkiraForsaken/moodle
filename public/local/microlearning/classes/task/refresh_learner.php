@@ -13,7 +13,9 @@ use local_microlearning\observer;
  * task fails and Moodle retries it later; the learner's refresh request stays
  * pending, and the block keeps working from the stored queue meanwhile.
  *
- * Custom data: {courseid, userid}.
+ * Custom data: {courseid, userid, tag?}. Callers pass a bounded tag (such as
+ * a time-bucketed renewal tag or 'after<started>') when queuing a follow-up
+ * while another refresh task may already be running.
  *
  * @package    local_microlearning
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later

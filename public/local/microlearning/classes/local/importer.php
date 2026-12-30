@@ -176,10 +176,20 @@ class importer {
 
         $now = time();
         $collectedat = (int) ($manifest['collected_at'] ?? 0) ?: $now;
-        $refreshed = $DB->get_records_menu('local_microlearning_profile',
-            ['snapshotid' => $snapshot->id], '', 'userid, timerefreshed');
+        $refreshed = [];
+        foreach (array_chunk($learners, self::BATCH) as $chunk) {
+            [$userinsql, $userparams] = $DB->get_in_or_equal($chunk, SQL_PARAMS_NAMED, 'refu');
+            $refreshed += $DB->get_records_select_menu(
+                'local_microlearning_profile',
+                "snapshotid = :snapshotid AND userid $userinsql",
+                $userparams + ['snapshotid' => $snapshot->id],
+                '',
+                'userid, timerefreshed'
+            );
+        }
+        // Apply updates collected in the same Unix second; skip only strictly older bundles.
         $update = array_values(array_filter($learners,
-            fn(int $userid) => (int) ($refreshed[$userid] ?? 0) < $collectedat));
+            fn(int $userid) => (int) ($refreshed[$userid] ?? 0) <= $collectedat));
         $skipped = array_values(array_diff($learners, $update));
 
         $transaction = $DB->start_delegated_transaction();
